@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matt's Productivity Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wall: #e4dfd3;
+    --plastic: #d8d0bc;
+    --plastic-dark: #bcb39d;
+    --plastic-shade: #a89f88;
+    --screen: #0a0e0b;
+    --phos: #5df28c;        /* phosphor green */
+    --phos-dim: #3cae66;
+    --paper: #faf6ec;
+    --ink: #151515;
+    --amber: #ffc229;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--wall);
+    font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    color: var(--phos);
+    line-height: 1.6;
+  }
+
+  /* ---------- The monitor ---------- */
+  .monitor {
+    max-width: 1440px;
+    margin: 2.5rem auto 0;
+    background: var(--plastic);
+    border-radius: 40px 40px 34px 34px;
+    padding: 52px 56px 0;
+    box-shadow:
+      inset 6px 6px 0 rgba(255,255,255,.45),
+      inset -8px -10px 0 rgba(0,0,0,.09),
+      0 14px 0 var(--plastic-shade),          /* the thick casing underneath */
+      0 22px 30px rgba(0,0,0,.12);
+  }
+  .screen {
+    position: relative;
+    background: var(--screen);
+    border-radius: 26px;
+    border: 18px solid #2b2a25;
+    box-shadow: 0 0 0 4px var(--plastic-dark), inset 0 0 70px rgba(0,0,0,.85);
+    padding: clamp(1.25rem, 4vw, 3.5rem);
+    overflow: hidden;
+  }
+  /* faint scanlines: decorative, very low contrast */
+  .screen::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0 1px, transparent 1px 3px);
+  }
+  .chin {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 12px 30px;
+    color: #6f6857; font-size: .85rem; letter-spacing: .14em;
+  }
+  .chin .badge { font-weight: 600; padding: .2rem .6rem; border: 2px solid var(--plastic-dark); border-radius: 4px; }
+  .chin .right { display: flex; align-items: center; gap: 18px; }
+  .vents { display: flex; gap: 5px; }
+  .vents span { width: 28px; height: 5px; border-radius: 3px; background: var(--plastic-dark); }
+  .power { width: 34px; height: 34px; border-radius: 50%; background: var(--plastic); box-shadow: inset -2px -3px 0 rgba(0,0,0,.12), inset 2px 2px 0 rgba(255,255,255,.5), 0 0 0 2px var(--plastic-dark); }
+  .led { width: 10px; height: 10px; border-radius: 50%; background: #3ddc72; box-shadow: 0 0 6px #3ddc72; }
+  .stand { display: flex; flex-direction: column; align-items: center; margin: 14px 0 2.5rem; }
+  .neck { width: 220px; height: 44px; background: var(--plastic-dark); clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); }
+  .base { width: 440px; height: 22px; background: var(--plastic); border-radius: 12px 12px 5px 5px; box-shadow: 0 3px 0 var(--plastic-shade); }
+
+  @media (max-width: 900px) {
+    .monitor { margin: 1rem; padding: 28px 28px 0; border-radius: 28px; }
+    .screen { border-width: 12px; }
+  }
+  @media (max-width: 640px) {
+    .monitor { margin: 0; border-radius: 0; padding: 12px 12px 0; box-shadow: none; }
+    .screen { border-width: 6px; border-radius: 12px; }
+    .stand, .vents, .power { display: none; }
+    .chin { padding: 12px 6px 14px; }
+  }
+
+  /* ---------- Screen content ---------- */
+  .masthead {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap;
+    border-bottom: 4px solid var(--phos);
+    padding-bottom: .5rem;
+  }
+  .masthead h1 {
+    font-family: "VT323", monospace; font-weight: 400;
+    font-size: clamp(4.5rem, 12vw, 8rem); line-height: .8; margin: 0;
+    color: var(--phos); text-shadow: 0 0 10px rgba(93,242,140,.35);
+  }
+  .masthead .byline { text-align: right; font-size: .9rem; color: var(--phos-dim); line-height: 1.4; }
+  .masthead .byline strong { color: var(--phos); font-weight: 600; }
+  .prompt { margin: 1.1rem 0 2rem; font-size: 1.05rem; }
+  .prompt .path { color: var(--phos-dim); }
+  .cursor { display: inline-block; width: .6em; height: 1.1em; background: var(--phos); vertical-align: -.2em; margin-left: .15em; animation: blink 1.1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
+
+  h2 {
+    font-family: "VT323", monospace; font-weight: 400; font-size: 2.1rem; line-height: 1;
+    color: var(--phos); margin: 2.75rem 0 1rem;
+  }
+  h2::before { content: "> "; color: var(--phos-dim); }
+  p { margin: 0 0 1rem; max-width: 70ch; }
+  a { color: var(--phos); text-underline-offset: 3px; }
+  a:hover { background: var(--phos); color: var(--screen); text-decoration: none; }
+  a:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+  /* ---------- Toolbox cards (modern labels on the retro screen) ---------- */
+  .tools { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.4rem 1.6rem; }
+  .tool {
+    display: flex; gap: 1rem; align-items: flex-start; height: 100%;
+    background: var(--paper); color: var(--ink);
+    border: 2px solid var(--ink); border-radius: 8px;
+    padding: 1rem 1.1rem;
+    box-shadow: 6px 6px 0 var(--c);
+    text-decoration: none;
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  a.tool:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--c); background: var(--paper); color: var(--ink); }
+  a.tool:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 var(--c); }
+  a.tool:focus-visible { outline: 3px solid var(--amber); outline-offset: 4px; }
+  .tool .icon {
+    flex: none; width: 52px; height: 52px; border-radius: 6px;
+    display: grid; place-items: center;
+    background: var(--c); color: var(--ink); border: 2px solid var(--ink);
+  }
+  .tool .icon svg { width: 28px; height: 28px; stroke-width: 2.2; }
+  .tool .body { flex: 1; min-width: 0; }
+  .tool .top { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+  .tool h3 { margin: 0; font-size: 1.12rem; font-weight: 700; }
+  .tool .code { font-family: "IBM Plex Mono", monospace; font-size: .78rem; font-weight: 600; color: #555; white-space: nowrap; }
+  .tool p { margin: .3rem 0 0; font-size: .95rem; color: #3b3b3b; line-height: 1.45; }
+
+  .tool.soon {
+    background: transparent; color: var(--phos);
+    border: 2px dashed var(--phos-dim); box-shadow: none;
+  }
+  .tool.soon .icon { background: transparent; color: var(--c); border: 2px dashed var(--c); }
+  .tool.soon h3 { color: var(--phos); }
+  .tool.soon p { color: var(--phos-dim); }
+  .tool.soon .code { color: var(--phos-dim); }
+  .tag { display: inline-block; margin-top: .55rem; font-family: "IBM Plex Mono", monospace; font-size: .72rem; font-weight: 600; letter-spacing: .08em; padding: .1rem .45rem; border-radius: 3px; }
+  .tag.ready { background: var(--ink); color: var(--paper); }
+  .tag.soon { border: 1px solid var(--phos-dim); color: var(--phos-dim); }
+
+  ul.plain { padding-left: 0; list-style: none; margin: 0; max-width: 75ch; }
+  ul.plain li { padding-left: 1.6em; text-indent: -1.6em; margin-bottom: .6rem; }
+  ul.plain li::before { content: "* "; color: var(--phos-dim); padding-right: .6em; }
+  .hl { color: var(--screen); background: var(--phos); padding: 0 .3em; }
+  .sign-off { margin-top: 3rem; padding-top: 1rem; border-top: 1px dashed var(--phos-dim); color: var(--phos-dim); font-size: .9rem; }
+</style>
+</head>
+<body>
+<div class="monitor">
+  <main class="screen">
+
+    <header class="masthead">
+      <h1>Tools.</h1>
+      <div class="byline"><strong>Matt Sanders</strong><br>productivity kit · v0.1</div>
+    </header>
+    <p class="prompt"><span class="path">C:\TOOLS&gt;</span> small fixes for the fiddly bits of the working week<span class="cursor" aria-hidden="true"></span></p>
+
+    <ul class="tools" aria-label="Tools">
+      <li>
+        <a class="tool" href="timer/" style="--c:#ff5a36">
+          <span class="icon" aria-hidden="true"><i data-lucide="timer"></i></span>
+          <div class="body">
+            <div class="top"><h3>Classroom Timer</h3><span class="code">T-01</span></div>
+            <p>Full-screen countdown with warnings, a final countdown and a sound to get the room’s attention.</p>
+            <span class="tag ready">READY</span>
+          </div>
+        </a>
+      </li>
+      <li>
+        <div class="tool soon" style="--c:#4f7bff">
+          <span class="icon" aria-hidden="true"><i data-lucide="qr-code"></i></span>
+          <div class="body">
+            <div class="top"><h3>QR Code Maker</h3><span class="code">T-02</span></div>
+            <p>Turn a link into a crisp QR code, ready to download for slides and posters.</p>
+            <span class="tag soon">IN THE WORKS</span>
+          </div>
+        </div>
+      </li>
+      <li>
+        <a class="tool" href="pdf-organiser/" style="--c:#ffc229">
+          <span class="icon" aria-hidden="true"><i data-lucide="files"></i></span>
+          <div class="body">
+            <div class="top"><h3>PDF Page Organiser</h3><span class="code">T-03</span></div>
+            <p>Merge, reorder, rotate and remove pages, and add page numbers. Your files never leave your computer.</p>
+            <span class="tag ready">READY</span>
+          </div>
+        </a>
+      </li>
+      <li>
+        <div class="tool soon" style="--c:#18c46f">
+          <span class="icon" aria-hidden="true"><i data-lucide="mail"></i></span>
+          <div class="body">
+            <div class="top"><h3>Email Signature Builder</h3><span class="code">T-04</span></div>
+            <p>A tidy, consistent signature from a quick form, with setup steps for Outlook.</p>
+            <span class="tag soon">IN THE WORKS</span>
+          </div>
+        </div>
+      </li>
+      <li>
+        <div class="tool soon" style="--c:#c77dff">
+          <span class="icon" aria-hidden="true"><i data-lucide="git-branch"></i></span>
+          <div class="body">
+            <div class="top"><h3>Which Tool Should I Use?</h3><span class="code">T-05</span></div>
+            <p>Answer a few quick questions and get pointed to the right tool for the job.</p>
+            <span class="tag soon">IN THE WORKS</span>
+          </div>
+        </div>
+      </li>
+    </ul>
+
+    <h2>make_your_own</h2>
+    <p>Every tool here was coded by <span class="hl">Claude</span>, Anthropic’s AI assistant. My part was the ideas, describing what I needed, and a lot of testing and “can it also do this?” along the way. I’m not a professional developer, and you don’t need to be one either.</p>
+    <p>If something here is <em>nearly</em> right for you, take it and change it. The code is all on GitHub and each tool is a single file you can copy and edit. And if there’s a small, repetitive job in your own week that bugs you, try describing it to an AI assistant and building your own. The best tools are often the tiny ones only you would think of.</p>
+
+    <h2>about</h2>
+    <ul class="plain">
+      <li><strong>Personal projects.</strong> These tools aren’t connected to any employer or organisation.</li>
+      <li><strong>Your data stays with you.</strong> Everything runs in your browser. Nothing you type or open is collected or sent anywhere. Some tools remember your settings on your own computer.</li>
+      <li><strong>Reuse welcome.</strong> Copy, adapt and share the code. Please keep the credits for the libraries, fonts and sounds listed below.</li>
+      <li><strong>Built with AI, tested by a human.</strong> If you spot a problem, let me know.</li>
+    </ul>
+
+    <h2>credits</h2>
+    <ul class="plain">
+      <li><a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> icons, ISC Licence</li>
+      <li><a href="https://fonts.google.com/specimen/VT323" target="_blank" rel="noopener">VT323</a>, <a href="https://fonts.google.com/specimen/IBM+Plex+Mono" target="_blank" rel="noopener">IBM Plex Mono</a> and <a href="https://fonts.google.com/specimen/IBM+Plex+Sans" target="_blank" rel="noopener">IBM Plex Sans</a> fonts via Google Fonts, SIL Open Font Licence</li>
+      <li>Sound credits for the Classroom Timer are on the <a href="timer/">timer page</a>; library credits for each tool are on that tool’s page</li>
+    </ul>
+
+    <p class="sign-off">Made by Matt Sanders · coded with Claude · work in progress, more tools loading…</p>
+  </main>
+  <div class="chin" aria-hidden="true">
+    <span class="badge">MS-01</span>
+    <span class="right"><span class="vents"><span></span><span></span><span></span><span></span></span><span class="led"></span><span class="power"></span></span>
+  </div>
+</div>
+<div class="stand" aria-hidden="true"><div class="neck"></div><div class="base"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<script>
+  try { lucide.createIcons(); } catch (e) { /* icons are decorative; the page works without them */ }
+</script>
+</body>
+</html>

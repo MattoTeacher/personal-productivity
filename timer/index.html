@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Classroom Timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="fontLink" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wall: #e4dfd3;
+    --plastic: #d8d0bc;
+    --plastic-dark: #bcb39d;
+    --plastic-shade: #a89f88;
+    --screen: #0a0e0b;
+    --phos: #5df28c;
+    --phos-dim: #3cae66;
+    --paper: #faf6ec;
+    --ink: #151515;
+    --amber: #ffc229;
+    --tool: #ff5a36;      /* this tool's colour (T-01) */
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--wall); font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; color: var(--phos); line-height: 1.6; }
+
+  /* ---------- Monitor frame (same as the home page) ---------- */
+  .monitor {
+    max-width: 1440px; margin: 2.5rem auto 0; background: var(--plastic);
+    border-radius: 40px 40px 34px 34px; padding: 52px 56px 0;
+    box-shadow: inset 6px 6px 0 rgba(255,255,255,.45), inset -8px -10px 0 rgba(0,0,0,.09), 0 14px 0 var(--plastic-shade), 0 22px 30px rgba(0,0,0,.12);
+  }
+  .screen {
+    position: relative; background: var(--screen); border-radius: 26px; border: 18px solid #2b2a25;
+    box-shadow: 0 0 0 4px var(--plastic-dark), inset 0 0 70px rgba(0,0,0,.85);
+    padding: clamp(1.25rem, 4vw, 3.5rem); overflow: hidden;
+  }
+  .screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
+  .chin { display: flex; align-items: center; justify-content: space-between; padding: 22px 12px 30px; color: #6f6857; font-size: .85rem; letter-spacing: .14em; }
+  .chin .badge { font-weight: 600; padding: .2rem .6rem; border: 2px solid var(--plastic-dark); border-radius: 4px; }
+  .chin .right { display: flex; align-items: center; gap: 18px; }
+  .vents { display: flex; gap: 5px; } .vents span { width: 28px; height: 5px; border-radius: 3px; background: var(--plastic-dark); }
+  .power { width: 34px; height: 34px; border-radius: 50%; background: var(--plastic); box-shadow: inset -2px -3px 0 rgba(0,0,0,.12), inset 2px 2px 0 rgba(255,255,255,.5), 0 0 0 2px var(--plastic-dark); }
+  .led { width: 10px; height: 10px; border-radius: 50%; background: #3ddc72; box-shadow: 0 0 6px #3ddc72; }
+  .stand { display: flex; flex-direction: column; align-items: center; margin: 14px 0 2.5rem; }
+  .neck { width: 220px; height: 44px; background: var(--plastic-dark); clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); }
+  .base { width: 440px; height: 22px; background: var(--plastic); border-radius: 12px 12px 5px 5px; box-shadow: 0 3px 0 var(--plastic-shade); }
+  @media (max-width: 900px) { .monitor { margin: 1rem; padding: 28px 28px 0; border-radius: 28px; } .screen { border-width: 12px; } }
+  @media (max-width: 640px) {
+    .monitor { margin: 0; border-radius: 0; padding: 12px 12px 0; box-shadow: none; }
+    .screen { border-width: 6px; border-radius: 12px; }
+    .stand, .vents, .power { display: none; } .chin { padding: 12px 6px 14px; }
+  }
+
+  /* ---------- Screen content ---------- */
+  .back { display: inline-block; color: var(--phos-dim); text-decoration: none; margin-bottom: .75rem; }
+  .back:hover { background: var(--phos); color: var(--screen); }
+  .masthead { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; border-bottom: 4px solid var(--phos); padding-bottom: .5rem; }
+  .masthead h1 { font-family: "VT323", monospace; font-weight: 400; font-size: clamp(3.5rem, 9vw, 6.5rem); line-height: .8; margin: 0; text-shadow: 0 0 10px rgba(93,242,140,.35); }
+  .masthead .byline { text-align: right; font-size: .9rem; color: var(--phos-dim); line-height: 1.4; }
+  .masthead .byline strong { color: var(--phos); font-weight: 600; }
+  .prompt { margin: 1rem 0 1.75rem; }
+  .prompt .path { color: var(--phos-dim); }
+  h2 { font-family: "VT323", monospace; font-weight: 400; font-size: 2rem; line-height: 1; margin: 2.5rem 0 1rem; }
+  h2::before { content: "> "; color: var(--phos-dim); }
+  h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
+  p { margin: 0 0 1rem; max-width: 72ch; }
+  a { color: var(--phos); text-underline-offset: 3px; }
+  a:hover { background: var(--phos); color: var(--screen); text-decoration: none; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+  kbd { font-family: inherit; font-weight: 600; font-size: .85em; color: var(--screen); background: var(--phos); border-radius: 3px; padding: .02rem .4rem; }
+
+  /* The in-page timer sits in an LCD panel */
+  .lcd-wrap { border: 2px solid var(--phos-dim); border-radius: 10px; overflow: hidden; }
+
+  /* ---------- Label-maker buttons ---------- */
+  .btn {
+    font-family: "IBM Plex Sans", system-ui, sans-serif; font-weight: 700; font-size: 1rem;
+    background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 6px;
+    padding: .55rem 1.05rem; cursor: pointer; box-shadow: 4px 4px 0 var(--c, var(--tool));
+    display: inline-flex; align-items: center; gap: .45rem;
+    transition: transform .1s ease, box-shadow .1s ease;
+  }
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--c, var(--tool)); }
+  .btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--c, var(--tool)); }
+  .btn.primary { background: var(--tool); min-width: 8.5rem; justify-content: center; --c: var(--paper); }
+  .btn.ghost { background: transparent; color: var(--phos); border: 2px dashed var(--phos-dim); box-shadow: none; font-family: "IBM Plex Mono", monospace; font-weight: 500; }
+  .btn.ghost:hover { border-style: solid; border-color: var(--phos); transform: none; }
+  .btn.sm { padding: .35rem .75rem; font-size: .92rem; box-shadow: 3px 3px 0 var(--c, var(--tool)); }
+  .controls { display: flex; flex-wrap: wrap; gap: .9rem; align-items: center; margin-top: 1.25rem; }
+  .controls .spacer { flex: 1; }
+  .popout-note { font-size: .88rem; color: var(--phos-dim); margin-top: .75rem; min-height: 1.4em; }
+
+  /* Presets look like keys */
+  .presets { display: flex; flex-wrap: wrap; gap: .75rem; }
+  .key {
+    font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: 1rem; cursor: pointer;
+    background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 6px;
+    padding: .45rem .9rem; box-shadow: 0 4px 0 #8f8a7c;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .key:active { transform: translateY(3px); box-shadow: 0 1px 0 #8f8a7c; }
+  .key[aria-pressed="true"] { background: var(--tool); }
+
+  /* Terminal-style form fields */
+  .custom { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin-top: 1.25rem; }
+  label { display: block; font-weight: 600; margin-bottom: .3rem; }
+  input[type=number], input[type=text], select {
+    font: inherit; color: var(--phos); background: #050806; border: 2px solid var(--phos-dim); border-radius: 4px; padding: .4rem .6rem;
+  }
+  input[type=number] { width: 6.5rem; }
+  select option { background: #050806; color: var(--phos); }
+  input:focus-visible, select:focus-visible { outline: 3px solid var(--amber); outline-offset: 1px; }
+  input[type=range] { width: 100%; accent-color: var(--phos); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.4rem 2rem; }
+  .field small { display: block; color: var(--phos-dim); margin-top: .3rem; font-size: .85rem; line-height: 1.45; }
+  .row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+  .check { display: flex; gap: .55rem; align-items: flex-start; }
+  .check input { width: 1.2rem; height: 1.2rem; margin-top: .25rem; accent-color: var(--phos); }
+  .linkbox { width: 100%; margin-top: .75rem; display: none; }
+  .notice { margin-top: .75rem; color: var(--amber); min-height: 1.4em; }
+  table { border-collapse: collapse; width: 100%; max-width: 640px; }
+  td { padding: .4rem .5rem; border-bottom: 1px dashed rgba(60,174,102,.45); vertical-align: top; }
+  td:first-child { white-space: nowrap; width: 10rem; }
+  ul.plain { padding-left: 0; list-style: none; margin: 0; max-width: 75ch; }
+  ul.plain li { padding-left: 1.6em; text-indent: -1.6em; margin-bottom: .6rem; }
+  ul.plain li::before { content: "* "; color: var(--phos-dim); padding-right: .6em; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sign-off { margin-top: 3rem; padding-top: 1rem; border-top: 1px dashed var(--phos-dim); color: var(--phos-dim); font-size: .9rem; }
+</style>
+</head>
+<body>
+<div class="monitor">
+  <main class="screen">
+    <a class="back" href="../">C:\TOOLS\TIMER&gt; cd ..  ← all tools</a>
+    <header class="masthead">
+      <h1>Timer.</h1>
+      <div class="byline"><strong>T-01</strong><br>classroom timer</div>
+    </header>
+    <p class="prompt"><span class="path">C:\TOOLS\TIMER&gt;</span> pick a time, set your warnings, then start here or <strong>pop it out</strong> beside your slides.</p>
+
+    <!-- In-page timer -->
+    <div class="lcd-wrap" id="mainHost"></div>
+    <div class="controls">
+      <button class="btn primary" id="startBtn">Start</button>
+      <button class="btn sm" id="minusBtn" title="Take off a minute (↓)">−1 min</button>
+      <button class="btn sm" id="plusBtn" title="Add a minute (↑)">+1 min</button>
+      <button class="btn sm" id="resetBtn">Reset</button>
+      <span class="spacer"></span>
+      <button class="btn sm" id="fsBtn" style="--c:var(--phos)">Full screen</button>
+      <button class="btn sm" id="popBtn" style="--c:var(--amber)">Pop out ⧉</button>
+    </div>
+    <div class="popout-note" id="popNote" role="status"></div>
+    <div class="sr-only" aria-live="assertive" id="announce"></div>
+
+    <h2>set_time</h2>
+    <div class="presets" id="presets"></div>
+    <div class="custom">
+      <div><label for="customMin">Minutes</label><input type="number" id="customMin" min="0" max="360" value="5"></div>
+      <div><label for="customSec">Seconds</label><input type="number" id="customSec" min="0" max="59" value="0"></div>
+      <button class="btn sm" id="setCustomBtn">Set time</button>
+    </div>
+
+    <h2>warnings_and_sounds</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="warnInput">Warn me at (minutes left)</label>
+        <input type="text" id="warnInput" value="3, 1" inputmode="decimal">
+        <small>Separate with commas, e.g. 3, 1 or 5, 2, 0.5. Leave empty for none.</small>
+      </div>
+      <div class="field">
+        <label for="finalInput">Final countdown (last seconds)</label>
+        <input type="number" id="finalInput" min="0" max="120" value="15">
+        <small>The digits shift from green to red and the border pulses once a second. 0 switches it off.</small>
+      </div>
+      <div class="field">
+        <label class="check"><input type="checkbox" id="flashInput" checked> Pulse the screen for warnings</label>
+        <small>Pulses are slow, once a second, well within accessibility guidance. Untick for a steady coloured border instead.</small>
+      </div>
+      <div class="field">
+        <label for="endSound">Sound when time is up</label>
+        <div class="row"><select id="endSound"></select><button class="btn sm" id="testEnd" style="--c:var(--phos)">Test</button></div>
+      </div>
+      <div class="field">
+        <label for="warnSound">Sound at each warning</label>
+        <div class="row"><select id="warnSound"></select><button class="btn sm" id="testWarn" style="--c:var(--phos)">Test</button></div>
+      </div>
+      <div class="field">
+        <label for="volume">Volume</label>
+        <input type="range" id="volume" min="0" max="1" step="0.05" value="0.8">
+        <small>Test before the session: classroom PCs are often muted.</small>
+      </div>
+    </div>
+    <div class="row" style="margin-top:1.5rem">
+      <button class="btn sm" id="copyLinkBtn" style="--c:var(--amber)">Copy bookmark link</button>
+      <button class="btn ghost sm" id="defaultsBtn">Back to defaults</button>
+    </div>
+    <input type="text" class="linkbox" id="linkBox" readonly aria-label="Bookmark link">
+    <div class="notice" id="notice" role="status"></div>
+
+    <h2>keyboard_shortcuts</h2>
+    <table>
+      <tr><td><kbd>Space</kbd></td><td>Start, pause or resume (use <kbd>Enter</kbd> to press a focused button)</td></tr>
+      <tr><td><kbd>R</kbd></td><td>Reset to the chosen time</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Full screen on or off (this page)</td></tr>
+      <tr><td><kbd>P</kbd></td><td>Pop the timer out into a small window</td></tr>
+      <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Add or take off a minute, even while running</td></tr>
+      <tr><td><kbd>1</kbd>–<kbd>9</kbd></td><td>Set the timer to that many minutes</td></tr>
+      <tr><td><kbd>M</kbd></td><td>Mute or unmute</td></tr>
+    </table>
+    <p style="margin-top:1rem">Shortcuts also work in the pop-out window once you’ve clicked on it. While you’re presenting, use the buttons that appear when you hover over the pop-out.</p>
+
+    <h2>tips</h2>
+    <ul class="plain">
+      <li><strong>Presenting?</strong> Press <em>Pop out</em> and drag the small window to the corner of your screen. In Chrome and Edge it stays on top of your slides; in other browsers it’s a normal window that can slip behind them. Keep this tab open: the timer and sounds run from here.</li>
+      <li><strong>Bookmark your favourite setup.</strong> “Copy bookmark link” saves your time, warnings and sounds into a link. The timer also remembers your last settings on this computer.</li>
+      <li><strong>Nothing leaves your computer.</strong> The timer runs entirely in your browser and doesn’t collect or send any data.</li>
+    </ul>
+
+    <h2>credits</h2>
+    <ul class="plain" id="credits">
+      <li><a href="https://www.keshikan.net/fonts-e.html" target="_blank" rel="noopener">DSEG7</a> seven-segment font by Keshikan, SIL Open Font Licence (embedded in this page)</li>
+      <li>VT323, IBM Plex Mono and IBM Plex Sans fonts via Google Fonts, SIL Open Font Licence</li>
+    </ul>
+
+    <p class="sign-off">Made by Matt Sanders · coded with Claude · <a href="../">back to all tools</a></p>
+  </main>
+  <div class="chin" aria-hidden="true">
+    <span class="badge">MS-01</span>
+    <span class="right"><span class="vents"><span></span><span></span><span></span><span></span></span><span class="led"></span><span class="power"></span></span>
+  </div>
+</div>
+<div class="stand" aria-hidden="true"><div class="neck"></div><div class="base"></div></div>
+
+<script>
+/* =====================================================================
+   SOUNDS: edit this list to add your own recordings.
+   1. Put the audio file (mp3 works best) in the timer/sounds/ folder.
+   2. Copy the example line below, remove the // and fill it in.
+   Built-in sounds (type: "synth") are made by the browser, so need no file.
+   ===================================================================== */
+const SOUNDS = [
+  // { id: "dolphin", name: "Dolphin", file: "sounds/dolphin.mp3",
+  //   credit: "Recording title by Creator Name", source: "https://link-to-where-you-got-it", licence: "CC0" },
+  { id: "chime",   name: "Chime (built-in)",            type: "synth" },
+  { id: "gong",    name: "Gong (built-in)",             type: "synth" },
+  { id: "whistle", name: "Whistle (built-in)",          type: "synth" },
+  { id: "bell",    name: "Bike bell (built-in)",        type: "synth" },
+  { id: "beep",    name: "Soft double beep (built-in)", type: "synth" }
+];
+
+const DEFAULTS = { time: 300, warn: [180, 60], final: 15, flash: true, sound: "chime", warnSound: "beep", volume: 0.8 };
+const PRESETS = [1, 2, 3, 5, 10, 15, 20, 30];
+const STORE_KEY = "pt-classroom-timer";
+
+/* =====================================================================
+   The timer display ("view"). The same markup and styles are used for
+   the in-page timer and the pop-out window, so they always match.
+   ===================================================================== */
+const DSEG_FONT = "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";
+const VIEW_CSS = `
+@font-face { font-family: "DSEG7"; src: url(data:font/woff2;base64,${DSEG_FONT}) format("woff2"); font-weight: 700; }
+.view {
+  --p: 0; position: relative; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: #050806; color: #5df28c; text-align: center;
+  padding: 1.25rem 1rem 1rem; font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  transition: background-color .4s linear;
+}
+.view .v-status { font-size: 1rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: #3cae66; min-height: 1.5em; }
+.view .v-digits { position: relative; font-family: "DSEG7", "VT323", monospace; font-weight: 700; line-height: 1; margin: .35em 0 .3em; font-size: clamp(4rem, 13vw, 11rem); letter-spacing: .02em; }
+.view .ghost { position: absolute; inset: 0; color: currentColor; opacity: .07; user-select: none; }
+.view .num { position: relative; color: color-mix(in srgb, #ff3b4e calc(var(--p) * 100%), #5df28c); text-shadow: 0 0 14px color-mix(in srgb, #ff3b4e calc(var(--p) * 100%), rgba(93,242,140,.45)); transition: color .3s linear; }
+.view .v-over { font-size: 1.15rem; min-height: 1.5em; color: #ffd6da; font-variant-numeric: tabular-nums; }
+.view::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 0 transparent; }
+
+/* warnings: slow amber pulse, 1 per second, 3 times */
+.view.warn-pulse { animation: vwarn 1s ease-in-out 3; }
+.view.warn-pulse .num, .view.warn-static .num { color: #ffc229; text-shadow: 0 0 14px rgba(255,194,41,.5); }
+@keyframes vwarn { 0%,100% { background-color: #050806; } 50% { background-color: #4a3500; } }
+.view.warn-static::after { box-shadow: inset 0 0 0 10px #ffc229; }
+
+/* final countdown: digits drift to red, border beats once a second */
+.view.final { background: color-mix(in srgb, #2a0008 calc(var(--p) * 100%), #050806); }
+.view.final.beat::after { animation: vbeat 1s ease-out 1; }
+@keyframes vbeat { 0% { box-shadow: inset 0 0 0 12px rgba(255,59,78,.85); } 100% { box-shadow: inset 0 0 0 0 rgba(255,59,78,0); } }
+.view.final.no-flash::after { box-shadow: inset 0 0 0 10px rgba(255,59,78,.8); }
+
+/* time's up */
+.view.done { background: #a3001f; }
+.view.done .num { color: #fff3f4; text-shadow: none; }
+.view.done .v-status { color: #ffd6da; }
+
+/* pop-out window extras */
+.view.mini { padding: .5rem; }
+.view.mini .v-status { font-size: clamp(.7rem, 4.5vw, 1rem); }
+.view.mini .v-digits { font-size: min(20vw, 46vh); margin: .15em 0; }
+.view.mini .v-over { font-size: clamp(.75rem, 5vw, 1.1rem); }
+.v-ctrls { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 6px; padding: 8px; background: rgba(5,8,6,.88); opacity: 0; transition: opacity .2s ease; }
+.view.mini:hover .v-ctrls, .view.mini:focus-within .v-ctrls, .view.mini.idle .v-ctrls { opacity: 1; }
+.v-ctrls button { font: 700 13px "IBM Plex Sans", system-ui, sans-serif; background: #faf6ec; color: #151515; border: 2px solid #151515; border-radius: 5px; padding: 4px 9px; cursor: pointer; box-shadow: 2px 2px 0 #ff5a36; }
+.v-ctrls button:active { transform: translate(2px,2px); box-shadow: none; }
+.v-ctrls button.go { background: #ff5a36; box-shadow: 2px 2px 0 #faf6ec; min-width: 64px; }
+.v-ctrls button:focus-visible { outline: 3px solid #ffc229; outline-offset: 2px; }
+
+/* full screen (in-page timer) */
+.view:fullscreen { padding: 2rem; }
+.view:fullscreen .v-digits { font-size: 24vw; }
+.view:fullscreen .v-status { font-size: 1.8rem; }
+.view:fullscreen .v-over { font-size: 2.4rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .view.warn-pulse { animation: none; }
+  .view.warn-pulse::after { box-shadow: inset 0 0 0 10px #ffc229; }
+  .view.final.beat::after { animation: none; box-shadow: inset 0 0 0 10px rgba(255,59,78,.8); }
+}`;
+
+function buildView(doc, host, mini) {
+  const v = doc.createElement("div");
+  v.className = "view" + (mini ? " mini" : "");
+  v.innerHTML = `
+    <div class="v-status">Ready</div>
+    <div class="v-digits" role="timer" aria-live="off"><span class="ghost" aria-hidden="true">8:88</span><span class="num">5:00</span></div>
+    <div class="v-over"></div>
+    ${mini ? `<div class="v-ctrls">
+      <button data-act="minus" title="Take off a minute">−1</button>
+      <button data-act="toggle" class="go">Start</button>
+      <button data-act="plus" title="Add a minute">+1</button>
+      <button data-act="reset">Reset</button>
+    </div>` : ""}`;
+  host.appendChild(v);
+  const view = {
+    root: v,
+    status: v.querySelector(".v-status"),
+    num: v.querySelector(".num"),
+    ghost: v.querySelector(".ghost"),
+    over: v.querySelector(".v-over"),
+    go: v.querySelector('[data-act="toggle"]'),
+    doc
+  };
+  v.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
+    const a = b.dataset.act;
+    if (a === "toggle") toggle(); else if (a === "reset") reset(); else if (a === "plus") adjust(60); else if (a === "minus") adjust(-60);
+  }));
+  return view;
+}
+
+/* ---------- Elements and state ---------- */
+const $ = id => document.getElementById(id);
+const startBtn = $("startBtn"), notice = $("notice"), announce = $("announce");
+
+const styleEl = document.createElement("style");
+styleEl.textContent = VIEW_CSS;
+document.head.appendChild(styleEl);
+const views = [buildView(document, $("mainHost"), false)];
+const mainView = views[0];
+
+let settings = { ...DEFAULTS };
+let duration = DEFAULTS.time * 1000, remaining = duration, endAt = 0;
+let running = false, finished = false, started = false;
+let fired = new Set(), lastWholeSec = null, muted = false, wakeLock = null;
+let statusText = "Ready";
+let popWin = null, popView = null;
+
+/* ---------- Helpers ---------- */
+function fmt(ms) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+}
+function plural(n, w) { return `${n} ${w}${n === 1 ? "" : "s"}`; }
+function describeLeft(sec) {
+  if (sec >= 60 && sec % 60 === 0) return `${plural(sec / 60, "minute")} left`;
+  if (sec >= 60) return `${Math.floor(sec / 60)} min ${sec % 60} sec left`;
+  return `${plural(sec, "second")} left`;
+}
+function parseWarn(t) { return [...new Set(String(t).split(/[,\s]+/).map(Number).filter(n => n > 0 && isFinite(n)).map(n => Math.round(n * 60)))].sort((a, b) => b - a); }
+function warnToText(a) { return a.map(s => +(s / 60).toFixed(2)).join(", "); }
+function say(msg) { announce.textContent = ""; setTimeout(() => announce.textContent = msg, 50); }
+function showNotice(msg) { notice.textContent = msg; clearTimeout(showNotice.t); showNotice.t = setTimeout(() => notice.textContent = "", 6000); }
+function setStatus(t) { statusText = t; views.forEach(v => v.status.textContent = t); }
+function eachRoot(fn) { views.forEach(v => fn(v.root)); }
+function restartAnim(cls) { eachRoot(r => { r.classList.remove(cls); void r.offsetWidth; r.classList.add(cls); }); }
+
+/* ---------- Audio ---------- */
+let ctx = null, master = null;
+function audio() {
+  if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); master = ctx.createGain(); master.connect(ctx.destination); }
+  if (ctx.state === "suspended") ctx.resume();
+  master.gain.value = muted ? 0 : settings.volume;
+  return ctx;
+}
+function tone(freq, start, dur, { type = "sine", peak = 0.5, attack = 0.01 } = {}) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(peak, start + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  o.connect(g); g.connect(master); o.start(start); o.stop(start + dur + 0.05);
+  return o;
+}
+const SYNTHS = {
+  chime() { const t = ctx.currentTime; [1046.5, 1318.5, 1568].forEach((f, i) => { tone(f, t + i * .28, 1.6, { peak: .35 }); tone(f * 2, t + i * .28, .6, { peak: .08 }); }); },
+  gong() { const t = ctx.currentTime; [[98, .5], [196.5, .25], [262, .18], [349, .1], [523, .06]].forEach(([f, p]) => tone(f, t, 4.5, { peak: p, attack: .02 })); },
+  whistle() {
+    const t = ctx.currentTime;
+    [0, .45].forEach((d, i) => {
+      const o = tone(2700, t + d, i ? .9 : .3, { type: "triangle", peak: .3 });
+      const lfo = ctx.createOscillator(), lg = ctx.createGain();
+      lfo.frequency.value = 32; lg.gain.value = 140; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t + d); lfo.stop(t + d + 1);
+    });
+  },
+  bell() { const t = ctx.currentTime; [0, .18].forEach(d => { tone(2350, t + d, .9, { peak: .3 }); tone(3100, t + d, .6, { peak: .12 }); }); },
+  beep() { const t = ctx.currentTime; tone(880, t, .18, { peak: .35 }); tone(880, t + .26, .18, { peak: .35 }); }
+};
+const fileCache = {};
+function playSound(id) {
+  if (!id || id === "none" || muted) return;
+  const snd = SOUNDS.find(s => s.id === id);
+  if (!snd) return;
+  if (snd.type === "synth") {
+    if (!audio()) return showNotice("This browser can’t play the built-in sounds.");
+    SYNTHS[snd.id] && SYNTHS[snd.id]();
+  } else {
+    const a = fileCache[id] || (fileCache[id] = new Audio(snd.file));
+    a.volume = settings.volume; a.currentTime = 0;
+    a.play().catch(() => showNotice(`Couldn’t play “${snd.name}”. Check the file is in the sounds folder and the name matches.`));
+  }
+}
+
+/* ---------- Keep the screen awake while running ---------- */
+async function keepAwake(on) {
+  try {
+    if (on && "wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => wakeLock = null); }
+    else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && running) keepAwake(true); });
+
+/* ---------- Engine ---------- */
+function render() {
+  const over = remaining <= 0;
+  const text = over ? "0:00" : fmt(remaining);
+  const ghost = text.replace(/\d/g, "8");
+  const finalMs = settings.final * 1000;
+  const inFinal = started && !over && finalMs > 0 && remaining <= finalMs && duration > finalMs;
+  const p = inFinal ? (1 - remaining / finalMs).toFixed(3) : 0;
+  const overText = over && started ? `+${fmt(-remaining + 999)} over` : "";
+  const goLabel = running && !finished ? "Pause" : (finished ? "Again" : (started ? "Resume" : "Start"));
+  views.forEach(v => {
+    v.num.textContent = text; v.ghost.textContent = ghost; v.over.textContent = overText;
+    v.root.classList.toggle("final", inFinal);
+    v.root.classList.toggle("no-flash", inFinal && !settings.flash);
+    v.root.classList.toggle("idle", !running);
+    v.root.style.setProperty("--p", p);
+    if (v.go) v.go.textContent = goLabel;
+  });
+  startBtn.textContent = goLabel === "Again" ? "Start again" : goLabel;
+  document.title = started ? `${over ? "Time’s up" : text} · Classroom Timer` : "Classroom Timer";
+  if (popWin) try { popWin.document.title = started ? (over ? "Time’s up" : text) : "Timer"; } catch (e) {}
+}
+
+function tick() {
+  if (!running) return;
+  remaining = endAt - Date.now();
+  for (const w of settings.warn) {
+    if (!fired.has(w) && duration > w * 1000 && remaining <= w * 1000 && remaining > 0) { fired.add(w); warn(w); }
+  }
+  const whole = Math.ceil(remaining / 1000);
+  if (whole !== lastWholeSec) {
+    lastWholeSec = whole;
+    const finalMs = settings.final * 1000;
+    if (settings.flash && started && remaining > 0 && finalMs > 0 && remaining <= finalMs && duration > finalMs) restartAnim("beat");
+  }
+  if (remaining <= 0 && !finished) finish();
+  render();
+}
+setInterval(tick, 100);
+
+function warn(sec) {
+  setStatus(describeLeft(sec)); say(describeLeft(sec));
+  eachRoot(r => r.classList.remove("warn-pulse", "warn-static"));
+  restartAnim(settings.flash ? "warn-pulse" : "warn-static");
+  clearTimeout(warn.t);
+  warn.t = setTimeout(() => { eachRoot(r => r.classList.remove("warn-pulse", "warn-static")); if (running && !finished) setStatus("Running"); }, 3200);
+  playSound(settings.warnSound);
+}
+function finish() {
+  finished = true;
+  eachRoot(r => { r.classList.remove("final", "beat", "no-flash", "warn-pulse", "warn-static"); r.classList.add("done"); });
+  setStatus("Time’s up"); say("Time’s up");
+  playSound(settings.sound);
+}
+function start() {
+  if (finished) reset();
+  if (remaining <= 0) return;
+  audio();
+  endAt = Date.now() + remaining; running = true; started = true;
+  setStatus("Running"); keepAwake(true); tick();
+}
+function pause() { running = false; remaining = endAt - Date.now(); setStatus("Paused"); keepAwake(false); render(); }
+function toggle() { if (finished) { reset(); start(); } else if (running) pause(); else start(); }
+function reset() {
+  running = false; finished = false; started = false; remaining = duration;
+  fired = new Set(); lastWholeSec = null;
+  eachRoot(r => r.classList.remove("final", "beat", "no-flash", "done", "warn-pulse", "warn-static"));
+  setStatus("Ready"); keepAwake(false); render();
+}
+function setDuration(sec) {
+  duration = Math.max(1, Math.min(sec, 6 * 3600)) * 1000;
+  settings.time = duration / 1000;
+  $("customMin").value = Math.floor(settings.time / 60);
+  $("customSec").value = settings.time % 60;
+  markPreset(); save(); reset();
+}
+function adjust(deltaSec) {
+  if (started && !finished) {
+    remaining = Math.max(1000, (running ? endAt - Date.now() : remaining) + deltaSec * 1000);
+    if (running) endAt = Date.now() + remaining;
+    for (const w of [...fired]) if (remaining > w * 1000) fired.delete(w);
+    render();
+  } else setDuration(Math.max(60, settings.time + deltaSec));
+}
+
+/* ---------- Full screen (in-page timer) ---------- */
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (mainView.root.requestFullscreen) mainView.root.requestFullscreen().catch(() => showNotice("Full screen isn’t available here."));
+}
+document.addEventListener("fullscreenchange", () => $("fsBtn").textContent = document.fullscreenElement ? "Exit full screen" : "Full screen");
+
+/* ---------- Pop-out window ---------- */
+async function popOut() {
+  if (popWin) { closePop(); return; }
+  audio(); // unlock sound now, while we have a click
+  let win = null, pip = false;
+  try {
+    if ("documentPictureInPicture" in window) {
+      win = await documentPictureInPicture.requestWindow({ width: 380, height: 230 });
+      pip = true;
+    }
+  } catch (e) { win = null; }
+  if (!win) {
+    win = window.open("", "classroomTimerPopout", "popup=yes,width=400,height=260");
+    if (!win) { showNotice("The pop-out was blocked. Allow pop-ups for this site and try again."); return; }
+    win.document.open(); win.document.write("<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>Timer</title></head><body></body></html>"); win.document.close();
+  }
+  const d = win.document;
+  const link = d.createElement("link"); link.rel = "stylesheet"; link.href = $("fontLink").href; d.head.appendChild(link);
+  const st = d.createElement("style");
+  st.textContent = VIEW_CSS + `html,body{margin:0;height:100%;background:#050806;overflow:hidden}`;
+  d.head.appendChild(st);
+  popWin = win;
+  popView = buildView(d, d.body, true);
+  views.push(popView);
+  d.addEventListener("keydown", onKey);
+  win.addEventListener("pagehide", () => { if (popWin === win) dropPop(); });
+  setStatus(statusText);
+  ["final", "done", "no-flash"].forEach(c => popView.root.classList.toggle(c, mainView.root.classList.contains(c)));
+  render();
+  $("popBtn").textContent = "Close pop-out";
+  $("popNote").textContent = pip
+    ? "Popped out. The small window stays on top of your slides. Keep this tab open while it runs."
+    : "Popped out in a separate window. Drag it beside your slides; keep this tab open while it runs.";
+}
+function dropPop() {
+  const i = views.indexOf(popView); if (i > -1) views.splice(i, 1);
+  popWin = null; popView = null;
+  $("popBtn").textContent = "Pop out ⧉"; $("popNote").textContent = "";
+}
+function closePop() { const w = popWin; dropPop(); try { w.close(); } catch (e) {} }
+window.addEventListener("pagehide", () => { if (popWin) closePop(); });
+
+/* ---------- Settings: save, load, share ---------- */
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) {} }
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(STORE_KEY)); if (s) Object.assign(settings, s); } catch (e) {}
+  const q = new URLSearchParams(location.search);
+  if (q.has("time")) { const t = parseFloat(q.get("time")); if (t > 0) settings.time = Math.round(t * 60); }
+  if (q.has("warn")) settings.warn = parseWarn(q.get("warn"));
+  if (q.has("final")) settings.final = Math.max(0, parseInt(q.get("final"), 10) || 0);
+  if (q.has("flash")) settings.flash = q.get("flash") !== "0";
+  if (q.has("sound")) settings.sound = q.get("sound");
+  if (q.has("warnsound")) settings.warnSound = q.get("warnsound");
+  if (!SOUNDS.some(s => s.id === settings.sound)) settings.sound = DEFAULTS.sound;
+  if (settings.warnSound !== "none" && !SOUNDS.some(s => s.id === settings.warnSound)) settings.warnSound = DEFAULTS.warnSound;
+}
+function shareLink() {
+  const q = new URLSearchParams({ time: +(settings.time / 60).toFixed(2), warn: warnToText(settings.warn).replace(/\s/g, ""), final: settings.final, sound: settings.sound, warnsound: settings.warnSound });
+  if (!settings.flash) q.set("flash", "0");
+  return `${location.origin}${location.pathname}?${q.toString().replace(/%2C/g, ",")}`;
+}
+function applySettingsToForm() {
+  $("warnInput").value = warnToText(settings.warn);
+  $("finalInput").value = settings.final;
+  $("flashInput").checked = settings.flash;
+  $("endSound").value = settings.sound;
+  $("warnSound").value = settings.warnSound;
+  $("volume").value = settings.volume;
+}
+
+/* ---------- Build the page ---------- */
+function buildPresets() {
+  PRESETS.forEach(m => {
+    const b = document.createElement("button");
+    b.className = "key"; b.textContent = `${m} min`; b.dataset.sec = m * 60; b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => setDuration(m * 60));
+    $("presets").appendChild(b);
+  });
+}
+function markPreset() { document.querySelectorAll(".key").forEach(k => k.setAttribute("aria-pressed", String(+k.dataset.sec === settings.time))); }
+function buildSoundMenus() {
+  const end = $("endSound"), w = $("warnSound");
+  w.add(new Option("No sound", "none"));
+  SOUNDS.forEach(s => { end.add(new Option(s.name, s.id)); w.add(new Option(s.name, s.id)); });
+  const list = $("credits");
+  SOUNDS.filter(s => s.type !== "synth").forEach(s => {
+    const li = document.createElement("li");
+    li.append(`${s.name} sound: ${s.credit || "credit to be added"}${s.licence ? `, ${s.licence}` : ""}`);
+    if (s.source) { const a = document.createElement("a"); a.href = s.source; a.target = "_blank"; a.rel = "noopener"; a.textContent = "source"; li.append(" (", a, ")"); }
+    list.appendChild(li);
+  });
+  const li = document.createElement("li");
+  li.textContent = "Sounds marked “built-in” are generated by your browser with code on this page; no recordings used.";
+  list.appendChild(li);
+}
+
+/* ---------- Events ---------- */
+startBtn.addEventListener("click", toggle);
+$("resetBtn").addEventListener("click", reset);
+$("plusBtn").addEventListener("click", () => adjust(60));
+$("minusBtn").addEventListener("click", () => adjust(-60));
+$("fsBtn").addEventListener("click", toggleFullscreen);
+$("popBtn").addEventListener("click", popOut);
+$("setCustomBtn").addEventListener("click", () => {
+  const sec = (parseInt($("customMin").value, 10) || 0) * 60 + (parseInt($("customSec").value, 10) || 0);
+  if (sec <= 0) return showNotice("Choose a time longer than zero.");
+  setDuration(sec);
+});
+["customMin", "customSec"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") $("setCustomBtn").click(); }));
+$("warnInput").addEventListener("change", e => { settings.warn = parseWarn(e.target.value); e.target.value = warnToText(settings.warn); fired = new Set([...fired].filter(w => settings.warn.includes(w))); save(); });
+$("finalInput").addEventListener("change", e => { settings.final = Math.max(0, Math.min(120, parseInt(e.target.value, 10) || 0)); e.target.value = settings.final; save(); render(); });
+$("flashInput").addEventListener("change", e => { settings.flash = e.target.checked; save(); render(); });
+$("endSound").addEventListener("change", e => { settings.sound = e.target.value; save(); });
+$("warnSound").addEventListener("change", e => { settings.warnSound = e.target.value; save(); });
+$("volume").addEventListener("input", e => { settings.volume = +e.target.value; if (master) master.gain.value = muted ? 0 : settings.volume; save(); });
+$("testEnd").addEventListener("click", () => playSound(settings.sound));
+$("testWarn").addEventListener("click", () => settings.warnSound === "none" ? showNotice("No warning sound is chosen.") : playSound(settings.warnSound));
+$("copyLinkBtn").addEventListener("click", async () => {
+  const link = shareLink(), box = $("linkBox");
+  box.value = link; box.style.display = "block";
+  try { await navigator.clipboard.writeText(link); showNotice("Link copied. Paste it into a new bookmark."); }
+  catch (e) { box.select(); showNotice("Copy the link below and save it as a bookmark."); }
+});
+$("defaultsBtn").addEventListener("click", () => { settings = { ...DEFAULTS }; applySettingsToForm(); setDuration(settings.time); showNotice("Settings are back to the defaults."); });
+
+function onKey(e) {
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (["input", "select", "textarea"].includes(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if (k === " " || k === "Spacebar") { e.preventDefault(); toggle(); } /* Space always means start/pause; Enter still presses a focused button */
+  else if (k === "r" || k === "R") reset();
+  else if (k === "f" || k === "F") { if (e.currentTarget === document) toggleFullscreen(); }
+  else if (k === "p" || k === "P") { if (e.currentTarget === document) popOut(); }
+  else if (k === "ArrowUp") { e.preventDefault(); adjust(60); }
+  else if (k === "ArrowDown") { e.preventDefault(); adjust(-60); }
+  else if (k === "m" || k === "M") { muted = !muted; if (master) master.gain.value = muted ? 0 : settings.volume; showNotice(muted ? "Muted. Press M to unmute." : "Sound on."); }
+  else if (/^[1-9]$/.test(k)) setDuration(parseInt(k, 10) * 60);
+}
+document.addEventListener("keydown", onKey);
+
+/* ---------- Go ---------- */
+buildPresets();
+buildSoundMenus();
+load();
+applySettingsToForm();
+setDuration(settings.time);
+</script>
+</body>
+</html>

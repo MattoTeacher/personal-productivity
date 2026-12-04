@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF Page Organiser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wall: #e4dfd3; --plastic: #d8d0bc; --plastic-dark: #bcb39d; --plastic-shade: #a89f88;
+    --screen: #0a0e0b; --phos: #5df28c; --phos-dim: #3cae66;
+    --paper: #faf6ec; --ink: #151515; --amber: #ffc229;
+    --tool: #ffc229;      /* this tool's colour (T-03) */
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--wall); font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; color: var(--phos); line-height: 1.6; }
+
+  /* ---------- Monitor frame (shared look) ---------- */
+  .monitor { max-width: 1440px; margin: 2.5rem auto 0; background: var(--plastic); border-radius: 40px 40px 34px 34px; padding: 52px 56px 0;
+    box-shadow: inset 6px 6px 0 rgba(255,255,255,.45), inset -8px -10px 0 rgba(0,0,0,.09), 0 14px 0 var(--plastic-shade), 0 22px 30px rgba(0,0,0,.12); }
+  .screen { position: relative; background: var(--screen); border-radius: 26px; border: 18px solid #2b2a25; box-shadow: 0 0 0 4px var(--plastic-dark), inset 0 0 70px rgba(0,0,0,.85); padding: clamp(1.25rem, 4vw, 3.5rem); overflow: hidden; }
+  .screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
+  .chin { display: flex; align-items: center; justify-content: space-between; padding: 22px 12px 30px; color: #6f6857; font-size: .85rem; letter-spacing: .14em; }
+  .chin .badge { font-weight: 600; padding: .2rem .6rem; border: 2px solid var(--plastic-dark); border-radius: 4px; }
+  .chin .right { display: flex; align-items: center; gap: 18px; }
+  .vents { display: flex; gap: 5px; } .vents span { width: 28px; height: 5px; border-radius: 3px; background: var(--plastic-dark); }
+  .power { width: 34px; height: 34px; border-radius: 50%; background: var(--plastic); box-shadow: inset -2px -3px 0 rgba(0,0,0,.12), inset 2px 2px 0 rgba(255,255,255,.5), 0 0 0 2px var(--plastic-dark); }
+  .led { width: 10px; height: 10px; border-radius: 50%; background: #3ddc72; box-shadow: 0 0 6px #3ddc72; }
+  .stand { display: flex; flex-direction: column; align-items: center; margin: 14px 0 2.5rem; }
+  .neck { width: 220px; height: 44px; background: var(--plastic-dark); clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); }
+  .base { width: 440px; height: 22px; background: var(--plastic); border-radius: 12px 12px 5px 5px; box-shadow: 0 3px 0 var(--plastic-shade); }
+  @media (max-width: 900px) { .monitor { margin: 1rem; padding: 28px 28px 0; border-radius: 28px; } .screen { border-width: 12px; } }
+  @media (max-width: 640px) { .monitor { margin: 0; border-radius: 0; padding: 12px 12px 0; box-shadow: none; } .screen { border-width: 6px; border-radius: 12px; } .stand, .vents, .power { display: none; } .chin { padding: 12px 6px 14px; } }
+
+  /* ---------- Screen content ---------- */
+  .back { display: inline-block; color: var(--phos-dim); text-decoration: none; margin-bottom: .75rem; }
+  .back:hover { background: var(--phos); color: var(--screen); }
+  .masthead { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; border-bottom: 4px solid var(--phos); padding-bottom: .5rem; }
+  .masthead h1 { font-family: "VT323", monospace; font-weight: 400; font-size: clamp(3.5rem, 9vw, 6.5rem); line-height: .8; margin: 0; text-shadow: 0 0 10px rgba(93,242,140,.35); }
+  .masthead .byline { text-align: right; font-size: .9rem; color: var(--phos-dim); line-height: 1.4; }
+  .masthead .byline strong { color: var(--phos); font-weight: 600; }
+  .prompt { margin: 1rem 0 1.75rem; } .prompt .path { color: var(--phos-dim); }
+  h2 { font-family: "VT323", monospace; font-weight: 400; font-size: 2rem; line-height: 1; margin: 2.5rem 0 1rem; }
+  h2::before { content: "> "; color: var(--phos-dim); }
+  p { margin: 0 0 1rem; max-width: 72ch; }
+  a { color: var(--phos); text-underline-offset: 3px; }
+  a:hover { background: var(--phos); color: var(--screen); text-decoration: none; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+  kbd { font-family: inherit; font-weight: 600; font-size: .85em; color: var(--screen); background: var(--phos); border-radius: 3px; padding: .02rem .4rem; }
+  ul.plain { padding-left: 0; list-style: none; margin: 0; max-width: 78ch; }
+  ul.plain li { padding-left: 1.6em; text-indent: -1.6em; margin-bottom: .6rem; }
+  ul.plain li::before { content: "* "; color: var(--phos-dim); padding-right: .6em; }
+  .sign-off { margin-top: 3rem; padding-top: 1rem; border-top: 1px dashed var(--phos-dim); color: var(--phos-dim); font-size: .9rem; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---------- Buttons ---------- */
+  .btn { font-family: "IBM Plex Sans", system-ui, sans-serif; font-weight: 700; font-size: .95rem; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; padding: .4rem .85rem; cursor: pointer; box-shadow: 3px 3px 0 var(--c, var(--tool)); display: inline-flex; align-items: center; gap: .4rem; transition: transform .1s ease, box-shadow .1s ease; }
+  .btn:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--c, var(--tool)); }
+  .btn:active { transform: translate(3px,3px); box-shadow: 0 0 0 var(--c, var(--tool)); }
+  .btn.primary { background: var(--tool); --c: var(--paper); font-size: 1.05rem; padding: .6rem 1.2rem; box-shadow: 4px 4px 0 var(--paper); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+
+  /* ---------- Drop zone ---------- */
+  .drop { border: 3px dashed var(--phos-dim); border-radius: 12px; padding: 2.5rem 1.5rem; text-align: center; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+  .drop:hover, .drop.over { background: rgba(93,242,140,.07); border-color: var(--phos); }
+  .drop .big { font-family: "VT323", monospace; font-size: 2.2rem; line-height: 1.1; display: block; }
+  .drop .small { color: var(--phos-dim); }
+  .drop.compact { padding: .9rem 1rem; }
+  .drop.compact .big { font-size: 1.5rem; }
+  .drop.compact .small { display: none; }
+
+  /* ---------- Files and toolbar ---------- */
+  .files { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+  .file { display: flex; align-items: center; gap: .5rem; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; padding: .25rem .35rem .25rem .6rem; font-family: "IBM Plex Sans", sans-serif; font-size: .92rem; box-shadow: 3px 3px 0 var(--fc); }
+  .file .dot, .page .dot { width: 12px; height: 12px; border-radius: 3px; background: var(--fc); border: 1.5px solid var(--ink); flex: none; }
+  .file .name { max-width: 26ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .file .count { color: #555; }
+  .file button { background: none; border: 0; cursor: pointer; font-size: 1.1rem; line-height: 1; padding: .1rem .35rem; border-radius: 4px; color: var(--ink); }
+  .file button:hover { background: #e9e2cf; }
+  .toolbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 1.5rem 0 1rem; padding: .75rem; background: #111712; border: 1px solid #23432f; border-radius: 10px; }
+  .toolbar .info { margin-left: auto; color: var(--phos-dim); font-size: .9rem; }
+  .status { min-height: 1.5em; color: var(--amber); margin-top: .5rem; }
+
+  /* ---------- Page grid ---------- */
+  .pages { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 1.1rem; }
+  .page { position: relative; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 8px; padding: .55rem; box-shadow: 4px 4px 0 var(--fc); cursor: grab; user-select: none; }
+  .page.selected { outline: 4px solid var(--tool); outline-offset: 3px; }
+  .page.ghost-drag { opacity: .35; }
+  .page.chosen { box-shadow: 8px 8px 0 var(--fc); }
+  .thumb { position: relative; aspect-ratio: 1 / 1.3; background: #e9e4d6; border-radius: 4px; display: grid; place-items: center; overflow: hidden; container-type: inline-size; }
+  .sheet { --r: .77; position: relative; width: min(100cqw, calc(130cqw * var(--r))); aspect-ratio: var(--r); }
+  .sheet canvas { display: block; width: 100%; height: 100%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .thumb .loading { position: absolute; }
+  .thumb .loading { font-size: .8rem; color: #777; }
+  .pn { position: absolute; font: 600 11px "IBM Plex Sans", sans-serif; background: #151515; color: #faf6ec; padding: 0 .35rem; border-radius: 3px; pointer-events: none; }
+  .pn.bottom-center { bottom: 6px; left: 50%; transform: translateX(-50%); }
+  .pn.bottom-right { bottom: 6px; right: 6px; }
+  .pn.bottom-left { bottom: 6px; left: 6px; }
+  .pn.top-right { top: 6px; right: 6px; }
+  .pn.top-center { top: 6px; left: 50%; transform: translateX(-50%); }
+  .meta { display: flex; align-items: center; gap: .4rem; margin: .45rem 0 .35rem; font: 500 .8rem "IBM Plex Sans", sans-serif; }
+  .meta .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta .pos { margin-left: auto; font-family: "IBM Plex Mono", monospace; font-weight: 600; }
+  .acts { display: flex; justify-content: space-between; gap: 2px; }
+  .acts button { flex: 1; font-size: 1rem; line-height: 1; padding: .3rem 0; background: #fff; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 4px; cursor: pointer; }
+  .acts button:hover { background: var(--tool); }
+  .acts button.del:hover { background: #ff5a36; }
+  .sel { position: absolute; top: .9rem; left: .9rem; z-index: 2; width: 1.25rem; height: 1.25rem; accent-color: var(--ink); cursor: pointer; }
+
+  /* ---------- Panels ---------- */
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem 2rem; }
+  label { display: block; font-weight: 600; margin-bottom: .3rem; }
+  .check { display: flex; gap: .55rem; align-items: center; font-weight: 600; }
+  .check input { width: 1.2rem; height: 1.2rem; accent-color: var(--phos); }
+  input[type=number], input[type=text], select { font: inherit; color: var(--phos); background: #050806; border: 2px solid var(--phos-dim); border-radius: 4px; padding: .4rem .6rem; }
+  input[type=number] { width: 6.5rem; }
+  select option { background: #050806; color: var(--phos); }
+  .field small { display: block; color: var(--phos-dim); margin-top: .3rem; font-size: .85rem; line-height: 1.45; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  fieldset[disabled] { opacity: .45; }
+  .save-row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
+  .save-row .field { flex: 1 1 320px; }
+  .save-row input[type=text] { width: 100%; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="monitor">
+  <main class="screen">
+    <a class="back" href="../">C:\TOOLS\PDF&gt; cd ..  ← all tools</a>
+    <header class="masthead">
+      <h1>PDF.</h1>
+      <div class="byline"><strong>T-03</strong><br>pdf page organiser</div>
+    </header>
+    <p class="prompt"><span class="path">C:\TOOLS\PDF&gt;</span> merge, reorder, rotate and remove pages. <strong>Your files never leave this computer.</strong></p>
+
+    <!-- 1. Add files -->
+    <div class="drop" id="drop" role="button" tabindex="0" aria-label="Choose PDF files, or drop them here">
+      <span class="big">Drop PDFs here, or click to choose</span>
+      <span class="small">You can add several files and mix their pages together.</span>
+    </div>
+    <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple hidden>
+    <ul class="files" id="files" aria-label="Files added"></ul>
+    <div class="status" id="status" role="status"></div>
+
+    <!-- 2. Organise -->
+    <div id="workArea" class="hidden">
+      <div class="toolbar" role="toolbar" aria-label="Page actions">
+        <button class="btn" id="selAll">Select all</button>
+        <button class="btn" id="selNone">Clear selection</button>
+        <button class="btn" id="rotL" title="Rotate selected pages left">↺ Rotate</button>
+        <button class="btn" id="rotR" title="Rotate selected pages right">↻ Rotate</button>
+        <button class="btn" id="delSel" style="--c:#ff5a36">✕ Delete</button>
+        <button class="btn" id="undoBtn" style="--c:var(--phos)">↶ Undo</button>
+        <span class="info" id="info"></span>
+      </div>
+      <ul class="pages" id="pages" aria-label="Pages, in order"></ul>
+
+      <!-- 3. Page numbers -->
+      <h2>page_numbers</h2>
+      <label class="check"><input type="checkbox" id="pnOn"> Add page numbers</label>
+      <fieldset id="pnFields" disabled style="margin-top:1rem">
+        <div class="grid2">
+          <div class="field">
+            <label for="pnPos">Position</label>
+            <select id="pnPos">
+              <option value="bottom-center">Bottom centre</option>
+              <option value="bottom-right">Bottom right</option>
+              <option value="bottom-left">Bottom left</option>
+              <option value="top-right">Top right</option>
+              <option value="top-center">Top centre</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pnStyle">Style</label>
+            <select id="pnStyle">
+              <option value="n">3</option>
+              <option value="page-n">Page 3</option>
+              <option value="page-n-of">Page 3 of 12</option>
+              <option value="n-slash">3 / 12</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pnSkip">Leave unnumbered</label>
+            <input type="number" id="pnSkip" min="0" value="0">
+            <small>How many pages at the start get no number, e.g. 1 for a cover page.</small>
+          </div>
+          <div class="field">
+            <label for="pnStart">First number</label>
+            <input type="number" id="pnStart" min="0" value="1">
+            <small>The number printed on the first numbered page.</small>
+          </div>
+          <div class="field">
+            <label for="pnSize">Size</label>
+            <select id="pnSize">
+              <option value="9">Small</option>
+              <option value="11" selected>Medium</option>
+              <option value="14">Large</option>
+            </select>
+          </div>
+        </div>
+        <p style="margin-top:1rem;color:var(--phos-dim)">The labels on the thumbnails show where each number will go.</p>
+      </fieldset>
+
+      <!-- 4. Save -->
+      <h2>save</h2>
+      <div class="save-row">
+        <div class="field">
+          <label for="outName">File name</label>
+          <input type="text" id="outName" value="organised.pdf">
+        </div>
+        <button class="btn primary" id="saveBtn">Download PDF</button>
+      </div>
+      <div class="status" id="saveStatus" role="status"></div>
+    </div>
+
+    <h2>how_it_works</h2>
+    <ul class="plain">
+      <li><strong>Reorder:</strong> drag a page to a new spot, or use its ◀ ▶ buttons.</li>
+      <li><strong>Select several:</strong> tick the box on a page, or click a page then <kbd>Shift</kbd>-click another to select everything between. Then rotate or delete them together.</li>
+      <li><strong>Undo:</strong> the Undo button or <kbd>Ctrl</kbd>+<kbd>Z</kbd> steps back through your changes.</li>
+      <li><strong>Private by design:</strong> your PDFs are opened and rebuilt inside your browser. Nothing is uploaded anywhere, so it’s fine for documents with personal data.</li>
+    </ul>
+
+    <h2>what_it_cant_do</h2>
+    <ul class="plain">
+      <li><strong>Edit the text on a page.</strong> PDFs store text as fixed fragments, not paragraphs. Fix the original document (e.g. in Word) and save it as a PDF again.</li>
+      <li><strong>Open password-protected PDFs.</strong> Remove the password with the software that set it first.</li>
+      <li><strong>Make files smaller.</strong> The result is usually about the same size as the pages you kept.</li>
+      <li><strong>Keep links between pages and form fields</strong> reliably. Bookmarks and fillable fields may not survive a merge.</li>
+    </ul>
+
+    <h2>credits</h2>
+    <ul class="plain">
+      <li><a href="https://pdf-lib.js.org" target="_blank" rel="noopener">pdf-lib</a> by Andrew Dillon (builds the new PDF), MIT Licence</li>
+      <li><a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noopener">PDF.js</a> by Mozilla (draws the page previews), Apache Licence 2.0</li>
+      <li><a href="https://sortablejs.github.io/Sortable/" target="_blank" rel="noopener">SortableJS</a> (drag and drop), MIT Licence</li>
+      <li>VT323, IBM Plex Mono and IBM Plex Sans fonts via Google Fonts, SIL Open Font Licence</li>
+    </ul>
+    <p class="sign-off">Made by Matt Sanders · coded with Claude · <a href="../">back to all tools</a></p>
+    <div class="sr-only" aria-live="polite" id="announce"></div>
+  </main>
+  <div class="chin" aria-hidden="true">
+    <span class="badge">MS-01</span>
+    <span class="right"><span class="vents"><span></span><span></span><span></span><span></span></span><span class="led"></span><span class="power"></span></span>
+  </div>
+</div>
+<div class="stand" aria-hidden="true"><div class="neck"></div><div class="base"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script>
+const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+const FILE_COLOURS = ["#ff5a36", "#4f7bff", "#ffc229", "#18c46f", "#c77dff", "#ff8fd1", "#4fd6e0", "#f2994a"];
+const THUMB_W = 150;
+
+const $ = id => document.getElementById(id);
+const libsOk = window.PDFLib && window.pdfjsLib;
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+
+/* ---------- State ----------
+   files: id -> { id, name, bytes, colour, pdfjs (preview doc), count, baseRot[] }
+   pages: ordered list of { id, fileId, index (0-based in its file), rot (extra degrees) } */
+const files = new Map();
+let pages = [];
+let selected = new Set();
+let lastClicked = null;
+let undoStack = [];
+let fileSeq = 0, pageSeq = 0;
+const cards = new Map();   // page id -> { el, canvas, renderedRot, pn }
+
+/* ---------- Helpers ---------- */
+function setStatus(msg, el = $("status")) { el.textContent = msg; }
+function say(msg) { $("announce").textContent = ""; setTimeout(() => $("announce").textContent = msg, 40); }
+function snapshot() { undoStack.push(pages.map(p => ({ ...p }))); if (undoStack.length > 60) undoStack.shift(); }
+function undo() {
+  if (!undoStack.length) return say("Nothing to undo");
+  pages = undoStack.pop();
+  selected = new Set([...selected].filter(id => pages.some(p => p.id === id)));
+  refresh(); say("Undone");
+}
+function baseName(n) { return n.replace(/\.pdf$/i, "").replace(/[^\w\- ]+/g, "").trim() || "document"; }
+
+/* ---------- Adding files ---------- */
+async function addFiles(list) {
+  if (!libsOk) return setStatus("The PDF tools couldn’t load. Check your internet connection and refresh the page.");
+  const pdfs = [...list].filter(f => f.type === "application/pdf" || /\.pdf$/i.test(f.name));
+  if (!pdfs.length) return setStatus("Those don’t look like PDF files.");
+  for (const f of pdfs) {
+    setStatus(`Opening ${f.name}…`);
+    try {
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      const doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+      const id = ++fileSeq;
+      const baseRot = [];
+      // page rotations are read lazily when needed; store placeholder
+      files.set(id, { id, name: f.name, bytes, colour: FILE_COLOURS[(id - 1) % FILE_COLOURS.length], pdfjs: doc, count: doc.numPages, baseRot });
+      snapshot();
+      for (let i = 0; i < doc.numPages; i++) pages.push({ id: ++pageSeq, fileId: id, index: i, rot: 0 });
+      if (files.size === 1) $("outName").value = `${baseName(f.name)}-organised.pdf`;
+      setStatus("");
+    } catch (e) {
+      const pw = e && (e.name === "PasswordException" || /password/i.test(e.message || ""));
+      setStatus(pw ? `“${f.name}” is password-protected, so it can’t be opened here.` : `Couldn’t open “${f.name}”. It may be damaged or not a real PDF.`);
+    }
+  }
+  refresh();
+}
+function removeFile(id) {
+  snapshot();
+  pages = pages.filter(p => p.fileId !== id);
+  // keep the file in memory so Undo can bring its pages back; hide its chip if no pages remain
+  refresh();
+}
+
+/* ---------- Rendering the UI ---------- */
+function refresh() {
+  const any = pages.length > 0 || files.size > 0;
+  $("workArea").classList.toggle("hidden", !pages.length);
+  $("drop").classList.toggle("compact", any);
+  $("drop").querySelector(".big").textContent = any ? "+ Add more PDFs" : "Drop PDFs here, or click to choose";
+
+  // file chips (only files that still have pages)
+  const fl = $("files"); fl.innerHTML = "";
+  for (const f of files.values()) {
+    const n = pages.filter(p => p.fileId === f.id).length;
+    if (!n) continue;
+    const li = document.createElement("li");
+    li.className = "file"; li.style.setProperty("--fc", f.colour);
+    li.innerHTML = `<span class="dot"></span><span class="name"></span><span class="count"></span><button type="button" aria-label="">✕</button>`;
+    li.querySelector(".name").textContent = f.name; li.querySelector(".name").title = f.name;
+    li.querySelector(".count").textContent = `${n} of ${f.count} pages`;
+    const b = li.querySelector("button"); b.setAttribute("aria-label", `Remove all pages from ${f.name}`); b.title = "Remove this file’s pages";
+    b.addEventListener("click", () => removeFile(f.id));
+    fl.appendChild(li);
+  }
+
+  // page cards: reuse existing elements so thumbnails don't redraw
+  const ul = $("pages");
+  const keep = new Set(pages.map(p => p.id));
+  for (const [id, c] of cards) if (!keep.has(id)) { observer.unobserve(c.el); c.el.remove(); cards.delete(id); }
+  pages.forEach((p, i) => {
+    let c = cards.get(p.id);
+    if (!c) c = makeCard(p);
+    ul.appendChild(c.el);   // re-appending moves it into order
+    updateCard(p, i, c);
+  });
+  updateInfo();
+}
+
+function makeCard(p) {
+  const f = files.get(p.fileId);
+  const li = document.createElement("li");
+  li.className = "page"; li.dataset.id = p.id; li.style.setProperty("--fc", f.colour);
+  li.innerHTML = `
+    <input type="checkbox" class="sel">
+    <div class="thumb"><span class="loading">loading…</span><div class="sheet"><span class="pn hidden"></span></div></div>
+    <div class="meta"><span class="dot"></span><span class="label"></span><span class="pos"></span></div>
+    <div class="acts">
+      <button type="button" data-a="left">◀</button>
+      <button type="button" data-a="rotl">↺</button>
+      <button type="button" data-a="rotr">↻</button>
+      <button type="button" data-a="del" class="del">✕</button>
+      <button type="button" data-a="right">▶</button>
+    </div>`;
+  const c = { el: li, canvas: null, renderedRot: null, pn: li.querySelector(".pn") };
+  cards.set(p.id, c);
+  li.querySelector(".sel").addEventListener("click", e => { e.stopPropagation(); toggleSelect(p.id, e.shiftKey); });
+  li.addEventListener("click", e => { if (e.target.closest("button,input")) return; toggleSelect(p.id, e.shiftKey); });
+  li.querySelectorAll("[data-a]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); pageAction(p.id, b.dataset.a); }));
+  observer.observe(li);
+  return c;
+}
+
+function updateCard(p, i, c) {
+  const f = files.get(p.fileId);
+  const label = `${baseName(f.name)} · p${p.index + 1}`;
+  c.el.querySelector(".label").textContent = label;
+  c.el.querySelector(".label").title = `${f.name}, original page ${p.index + 1}`;
+  c.el.querySelector(".pos").textContent = i + 1;
+  c.el.setAttribute("aria-label", `Position ${i + 1}: ${f.name}, page ${p.index + 1}${p.rot ? `, rotated ${p.rot}°` : ""}`);
+  const sel = selected.has(p.id);
+  c.el.classList.toggle("selected", sel);
+  c.el.querySelector(".sel").checked = sel;
+  c.el.querySelector(".sel").setAttribute("aria-label", `Select position ${i + 1}`);
+  const btns = c.el.querySelectorAll("[data-a]");
+  const names = { left: "Move earlier", rotl: "Rotate left", rotr: "Rotate right", del: "Delete page", right: "Move later" };
+  btns.forEach(b => { b.title = names[b.dataset.a]; b.setAttribute("aria-label", `${names[b.dataset.a]} (position ${i + 1})`); });
+  // page number preview
+  const lbl = pageNumberLabel(i);
+  c.pn.classList.toggle("hidden", !lbl);
+  if (lbl) { c.pn.textContent = lbl; c.pn.className = `pn ${$("pnPos").value}`; }
+  // thumbnail needs redrawing if the rotation changed
+  if (c.renderedRot !== null && c.renderedRot !== p.rot && c.visible) queueRender(p.id);
+}
+
+function updateInfo() {
+  $("info").textContent = `${pages.length} page${pages.length === 1 ? "" : "s"}${selected.size ? ` · ${selected.size} selected` : ""}`;
+  const none = selected.size === 0;
+  ["rotL", "rotR", "delSel"].forEach(id => $(id).disabled = none);
+  $("selNone").disabled = none;
+  $("undoBtn").disabled = !undoStack.length;
+}
+
+/* ---------- Thumbnails (drawn only when visible) ---------- */
+const renderQueue = []; let rendering = 0;
+const observer = new IntersectionObserver(entries => {
+  for (const e of entries) {
+    const id = +e.target.dataset.id, c = cards.get(id);
+    if (!c) continue;
+    c.visible = e.isIntersecting;
+    const p = pages.find(x => x.id === id);
+    if (e.isIntersecting && p && c.renderedRot !== p.rot) queueRender(id);
+  }
+}, { rootMargin: "400px 0px" });
+function queueRender(id) { if (!renderQueue.includes(id)) renderQueue.push(id); pump(); }
+async function pump() {
+  while (rendering < 2 && renderQueue.length) {
+    const id = renderQueue.shift(); rendering++;
+    drawThumb(id).finally(() => { rendering--; pump(); });
+  }
+}
+async function drawThumb(id) {
+  const p = pages.find(x => x.id === id), c = cards.get(id);
+  if (!p || !c) return;
+  const f = files.get(p.fileId);
+  try {
+    const page = await f.pdfjs.getPage(p.index + 1);
+    const rotation = (page.rotate + p.rot) % 360;
+    const v1 = page.getViewport({ scale: 1, rotation });
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const vp = page.getViewport({ scale: (THUMB_W / v1.width) * dpr, rotation });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+    const box = c.el.querySelector(".sheet");
+    c.el.querySelector(".loading")?.remove();
+    if (c.canvas) c.canvas.remove();
+    box.style.setProperty("--r", (vp.width / vp.height).toFixed(4));
+    box.insertBefore(canvas, c.pn);
+    c.canvas = canvas; c.renderedRot = p.rot;
+  } catch (e) {
+    const l = c.el.querySelector(".loading"); if (l) l.textContent = "preview unavailable";
+  }
+}
+
+/* ---------- Selecting and page actions ---------- */
+function toggleSelect(id, shift) {
+  if (shift && lastClicked !== null) {
+    const a = pages.findIndex(p => p.id === lastClicked), b = pages.findIndex(p => p.id === id);
+    if (a > -1 && b > -1) { const [s, e] = a < b ? [a, b] : [b, a]; for (let i = s; i <= e; i++) selected.add(pages[i].id); }
+  } else {
+    selected.has(id) ? selected.delete(id) : selected.add(id);
+  }
+  lastClicked = id;
+  refresh();
+}
+function pageAction(id, a) {
+  const i = pages.findIndex(p => p.id === id); if (i < 0) return;
+  snapshot();
+  if (a === "rotl") pages[i].rot = (pages[i].rot + 270) % 360;
+  else if (a === "rotr") pages[i].rot = (pages[i].rot + 90) % 360;
+  else if (a === "del") { pages.splice(i, 1); selected.delete(id); say("Page deleted. Undo is available."); }
+  else if (a === "left" && i > 0) { [pages[i - 1], pages[i]] = [pages[i], pages[i - 1]]; }
+  else if (a === "right" && i < pages.length - 1) { [pages[i + 1], pages[i]] = [pages[i], pages[i + 1]]; }
+  else { undoStack.pop(); return; }
+  refresh();
+  if (a === "left" || a === "right") { const btn = cards.get(id)?.el.querySelector(`[data-a="${a}"]`); btn && btn.focus(); say(`Moved to position ${pages.findIndex(p => p.id === id) + 1}`); }
+}
+function rotateSelected(deg) { if (!selected.size) return; snapshot(); pages.forEach(p => { if (selected.has(p.id)) p.rot = (p.rot + deg) % 360; }); refresh(); }
+function deleteSelected() {
+  if (!selected.size) return;
+  snapshot(); const n = selected.size;
+  pages = pages.filter(p => !selected.has(p.id)); selected.clear(); refresh();
+  say(`${n} page${n === 1 ? "" : "s"} deleted. Undo is available.`);
+}
+
+/* ---------- Drag to reorder ---------- */
+Sortable.create($("pages"), {
+  animation: 150, ghostClass: "ghost-drag", chosenClass: "chosen",
+  filter: "button, input", preventOnFilter: false,
+  onEnd(evt) {
+    if (evt.oldIndex === evt.newIndex) return;
+    snapshot();
+    const [m] = pages.splice(evt.oldIndex, 1); pages.splice(evt.newIndex, 0, m);
+    refresh(); say(`Moved to position ${evt.newIndex + 1}`);
+  }
+});
+
+/* ---------- Page numbers ---------- */
+function pnSettings() {
+  return {
+    on: $("pnOn").checked, pos: $("pnPos").value, style: $("pnStyle").value,
+    skip: Math.max(0, parseInt($("pnSkip").value, 10) || 0),
+    start: Math.max(0, parseInt($("pnStart").value, 10) || 0),
+    size: +$("pnSize").value
+  };
+}
+function pageNumberLabel(i) {
+  const s = pnSettings();
+  if (!s.on || i < s.skip) return "";
+  const n = s.start + (i - s.skip);
+  const total = s.start + (pages.length - s.skip) - 1;
+  return { "n": `${n}`, "page-n": `Page ${n}`, "page-n-of": `Page ${n} of ${total}`, "n-slash": `${n} / ${total}` }[s.style];
+}
+["pnOn", "pnPos", "pnStyle", "pnSkip", "pnStart", "pnSize"].forEach(id => $(id).addEventListener("input", () => { $("pnFields").disabled = !$("pnOn").checked; refresh(); }));
+
+/* Place text at a position as the reader sees the page, whatever its rotation. */
+function stampNumber(page, text, s, font) {
+  const { degrees } = PDFLib;
+  const box = page.getCropBox();
+  const W = box.width, H = box.height, R = ((page.getRotation().angle % 360) + 360) % 360;
+  const vw = (R === 90 || R === 270) ? H : W, vh = (R === 90 || R === 270) ? W : H;
+  const tw = font.widthOfTextAtSize(text, s.size), margin = 26;
+  let vx, vy;
+  const [edge, align] = s.pos.split("-");
+  vy = edge === "bottom" ? margin : vh - margin - s.size * .75;
+  vx = align === "center" ? (vw - tw) / 2 : align === "right" ? vw - margin - tw : margin;
+  let x, y;
+  if (R === 0) { x = vx; y = vy; }
+  else if (R === 90) { x = W - vy; y = vx; }
+  else if (R === 180) { x = W - vx; y = H - vy; }
+  else { x = vy; y = H - vx; }
+  page.drawText(text, { x: x + box.x, y: y + box.y, size: s.size, font, color: PDFLib.rgb(0.1, 0.1, 0.1), rotate: degrees(R) });
+}
+
+/* ---------- Build and download ---------- */
+async function save() {
+  if (!pages.length) return;
+  const btn = $("saveBtn"); btn.disabled = true;
+  setStatus("Building your PDF…", $("saveStatus"));
+  try {
+    const { PDFDocument, StandardFonts, degrees } = PDFLib;
+    const out = await PDFDocument.create();
+    // load each source once, copy the pages it needs in one go
+    const needed = new Map();
+    pages.forEach(p => { if (!needed.has(p.fileId)) needed.set(p.fileId, new Set()); needed.get(p.fileId).add(p.index); });
+    const copied = new Map(); // "fileId:index" -> copied page
+    for (const [fid, idxSet] of needed) {
+      const src = await PDFDocument.load(files.get(fid).bytes, { ignoreEncryption: true });
+      const idx = [...idxSet];
+      const cp = await out.copyPages(src, idx);
+      idx.forEach((ix, k) => copied.set(`${fid}:${ix}`, cp[k]));
+    }
+    pages.forEach((p, i) => {
+      let pg = copied.get(`${p.fileId}:${p.index}`);
+      out.addPage(pg);
+      const r = ((pg.getRotation().angle + p.rot) % 360 + 360) % 360;
+      pg.setRotation(degrees(r));
+    });
+    const s = pnSettings();
+    if (s.on) {
+      const font = await out.embedFont(StandardFonts.Helvetica);
+      out.getPages().forEach((pg, i) => { const t = pageNumberLabel(i); if (t) stampNumber(pg, t, s, font); });
+    }
+    out.setProducer("Matt's Productivity Tools: PDF Page Organiser");
+    const blob = new Blob([await out.save()], { type: "application/pdf" });
+    let name = ($("outName").value || "organised").trim().replace(/[\\/:*?"<>|]+/g, "-");
+    if (!/\.pdf$/i.test(name)) name += ".pdf";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    setStatus(`Done: ${name} (${pages.length} pages, ${(blob.size / 1048576).toFixed(1)} MB). Check your downloads.`, $("saveStatus"));
+  } catch (e) {
+    console.error(e);
+    setStatus("Something went wrong building the PDF. If one of the files is protected or damaged, try removing it.", $("saveStatus"));
+  } finally { btn.disabled = false; }
+}
+
+/* ---------- Events ---------- */
+const drop = $("drop"), fileInput = $("fileInput");
+drop.addEventListener("click", () => fileInput.click());
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = ""; });
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+// stop a PDF dropped anywhere else from opening in the browser and losing your work
+["dragover", "drop"].forEach(t => window.addEventListener(t, e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); if (t === "drop" && !drop.contains(e.target)) addFiles(e.dataTransfer.files); } }));
+
+$("selAll").addEventListener("click", () => { pages.forEach(p => selected.add(p.id)); refresh(); });
+$("selNone").addEventListener("click", () => { selected.clear(); refresh(); });
+$("rotL").addEventListener("click", () => rotateSelected(270));
+$("rotR").addEventListener("click", () => rotateSelected(90));
+$("delSel").addEventListener("click", deleteSelected);
+$("undoBtn").addEventListener("click", undo);
+$("saveBtn").addEventListener("click", save);
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !/input|select|textarea/i.test(e.target.tagName)) { e.preventDefault(); undo(); }
+  if ((e.key === "Delete" || e.key === "Backspace") && selected.size && !/input|select|textarea/i.test(e.target.tagName)) { e.preventDefault(); deleteSelected(); }
+});
+window.addEventListener("beforeunload", e => { if (pages.length) { e.preventDefault(); e.returnValue = ""; } });
+
+if (!libsOk) setStatus("The PDF tools couldn’t load. Check your internet connection and refresh the page.");
+</script>
+</body>
+</html>
