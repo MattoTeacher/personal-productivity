@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Code Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wall: #e4dfd3; --plastic: #d8d0bc; --plastic-dark: #bcb39d; --plastic-shade: #a89f88;
+    --screen: #0a0e0b; --phos: #5df28c; --phos-dim: #3cae66;
+    --paper: #faf6ec; --ink: #151515; --amber: #ffc229;
+    --tool: #4f7bff;      /* this tool's colour (T-02) */
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--wall); font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; color: var(--phos); line-height: 1.6; }
+
+  /* ---------- Monitor frame (shared look) ---------- */
+  .monitor { max-width: 1440px; margin: 2.5rem auto 0; background: var(--plastic); border-radius: 40px 40px 34px 34px; padding: 52px 56px 0;
+    box-shadow: inset 6px 6px 0 rgba(255,255,255,.45), inset -8px -10px 0 rgba(0,0,0,.09), 0 14px 0 var(--plastic-shade), 0 22px 30px rgba(0,0,0,.12); }
+  .screen { position: relative; background: var(--screen); border-radius: 26px; border: 18px solid #2b2a25; box-shadow: 0 0 0 4px var(--plastic-dark), inset 0 0 70px rgba(0,0,0,.85); padding: clamp(1.25rem, 4vw, 3.5rem); overflow: hidden; }
+  .screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
+  .chin { display: flex; align-items: center; justify-content: space-between; padding: 22px 12px 30px; color: #6f6857; font-size: .85rem; letter-spacing: .14em; }
+  .chin .badge { font-weight: 600; padding: .2rem .6rem; border: 2px solid var(--plastic-dark); border-radius: 4px; }
+  .chin .right { display: flex; align-items: center; gap: 18px; }
+  .vents { display: flex; gap: 5px; } .vents span { width: 28px; height: 5px; border-radius: 3px; background: var(--plastic-dark); }
+  .power { width: 34px; height: 34px; border-radius: 50%; background: var(--plastic); box-shadow: inset -2px -3px 0 rgba(0,0,0,.12), inset 2px 2px 0 rgba(255,255,255,.5), 0 0 0 2px var(--plastic-dark); }
+  .led { width: 10px; height: 10px; border-radius: 50%; background: #3ddc72; box-shadow: 0 0 6px #3ddc72; }
+  .stand { display: flex; flex-direction: column; align-items: center; margin: 14px 0 2.5rem; }
+  .neck { width: 220px; height: 44px; background: var(--plastic-dark); clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); }
+  .base { width: 440px; height: 22px; background: var(--plastic); border-radius: 12px 12px 5px 5px; box-shadow: 0 3px 0 var(--plastic-shade); }
+  @media (max-width: 900px) { .monitor { margin: 1rem; padding: 28px 28px 0; border-radius: 28px; } .screen { border-width: 12px; } }
+  @media (max-width: 640px) { .monitor { margin: 0; border-radius: 0; padding: 12px 12px 0; box-shadow: none; } .screen { border-width: 6px; border-radius: 12px; } .stand, .vents, .power { display: none; } .chin { padding: 12px 6px 14px; } }
+
+  /* ---------- Screen content ---------- */
+  .back { display: inline-block; color: var(--phos-dim); text-decoration: none; margin-bottom: .75rem; }
+  .back:hover { background: var(--phos); color: var(--screen); }
+  .masthead { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; border-bottom: 4px solid var(--phos); padding-bottom: .5rem; }
+  .masthead h1 { font-family: "VT323", monospace; font-weight: 400; font-size: clamp(3.5rem, 9vw, 6.5rem); line-height: .8; margin: 0; text-shadow: 0 0 10px rgba(93,242,140,.35); }
+  .masthead .byline { text-align: right; font-size: .9rem; color: var(--phos-dim); line-height: 1.4; }
+  .masthead .byline strong { color: var(--phos); font-weight: 600; }
+  .prompt { margin: 1rem 0 2rem; } .prompt .path { color: var(--phos-dim); }
+  h2 { font-family: "VT323", monospace; font-weight: 400; font-size: 2rem; line-height: 1; margin: 2.5rem 0 1rem; }
+  h2::before { content: "> "; color: var(--phos-dim); }
+  p { margin: 0 0 1rem; max-width: 72ch; }
+  a { color: var(--phos); text-underline-offset: 3px; }
+  a:hover { background: var(--phos); color: var(--screen); text-decoration: none; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+  kbd { font-family: inherit; font-weight: 600; font-size: .85em; color: var(--screen); background: var(--phos); border-radius: 3px; padding: .02rem .4rem; }
+  ul.plain { padding-left: 0; list-style: none; margin: 0; max-width: 78ch; }
+  ul.plain li { padding-left: 1.6em; text-indent: -1.6em; margin-bottom: .6rem; }
+  ul.plain li::before { content: "* "; color: var(--phos-dim); padding-right: .6em; }
+  .sign-off { margin-top: 3rem; padding-top: 1rem; border-top: 1px dashed var(--phos-dim); color: var(--phos-dim); font-size: .9rem; }
+
+  /* ---------- Layout ---------- */
+  .maker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+  @media (max-width: 960px) { .maker { grid-template-columns: 1fr; } }
+  .field { margin-bottom: 1.6rem; }
+  label, .label { display: block; font-weight: 600; margin-bottom: .4rem; }
+  .field small { display: block; color: var(--phos-dim); margin-top: .35rem; font-size: .85rem; line-height: 1.45; }
+  input[type=text], input[type=url] { width: 100%; font: inherit; font-size: 1.05rem; color: var(--phos); background: #050806; border: 2px solid var(--phos-dim); border-radius: 4px; padding: .6rem .75rem; }
+  input:focus-visible { outline: 3px solid var(--amber); outline-offset: 1px; }
+  .msg { min-height: 1.4em; margin-top: .4rem; font-size: .9rem; }
+  .msg.warn { color: var(--amber); } .msg.ok { color: var(--phos); }
+
+  /* choice chips (radio buttons styled as labels) */
+  .choices { display: flex; flex-wrap: wrap; gap: .75rem; }
+  .choice { position: relative; }
+  .choice input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .choice span { display: inline-flex; align-items: center; gap: .55rem; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; padding: .45rem .9rem; font: 700 .95rem "IBM Plex Sans", sans-serif; box-shadow: 3px 3px 0 #555; cursor: pointer; }
+  .choice input:checked + span { box-shadow: 3px 3px 0 var(--tool); outline: 3px solid var(--tool); outline-offset: 2px; }
+  .choice input:focus-visible + span { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .swatch { width: 20px; height: 20px; border-radius: 4px; border: 2px solid var(--ink); }
+  .toggle { display: flex; gap: .6rem; align-items: center; font-weight: 600; cursor: pointer; }
+  .toggle input { width: 1.25rem; height: 1.25rem; accent-color: var(--phos); }
+
+  /* preview */
+  .preview { background: #1a201b; border: 2px solid #23432f; border-radius: 12px; padding: 1.5rem; display: grid; place-items: center; min-height: 360px; }
+  .preview canvas { display: block; width: 100%; max-width: 440px; height: auto; border-radius: 6px; box-shadow: 0 8px 0 rgba(0,0,0,.35); }
+  .preview .empty { color: var(--phos-dim); text-align: center; }
+  .check { margin-top: .9rem; font-weight: 600; min-height: 1.5em; }
+  .check.good { color: var(--phos); } .check.bad { color: #ff6b6b; }
+  .actions { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: 1.1rem; }
+  .btn { font-family: "IBM Plex Sans", system-ui, sans-serif; font-weight: 700; font-size: 1rem; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; padding: .55rem 1.1rem; cursor: pointer; box-shadow: 4px 4px 0 var(--c, var(--tool)); transition: transform .1s ease, box-shadow .1s ease; }
+  .btn:hover { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 var(--c, var(--tool)); }
+  .btn:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 var(--c, var(--tool)); }
+  .btn.primary { background: var(--tool); color: #fff; --c: var(--paper); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+  .status { min-height: 1.5em; margin-top: .75rem; color: var(--amber); }
+</style>
+</head>
+<body>
+<div class="monitor">
+  <main class="screen">
+    <a class="back" href="../">C:\TOOLS\QR&gt; cd ..  ← all tools</a>
+    <header class="masthead">
+      <h1>QR.</h1>
+      <div class="byline"><strong>T-02</strong><br>qr code maker</div>
+    </header>
+    <p class="prompt"><span class="path">C:\TOOLS\QR&gt;</span> paste a link, pick a style, drop it into your slides.</p>
+
+    <div class="maker">
+      <!-- Settings -->
+      <div>
+        <div class="field">
+          <label for="url">Web link</label>
+          <input type="url" id="url" placeholder="https://example.com/reading-list" autocomplete="off" spellcheck="false">
+          <div class="msg" id="urlMsg" role="status"></div>
+        </div>
+
+        <div class="field">
+          <span class="label" id="colourLabel">Colour</span>
+          <div class="choices" role="radiogroup" aria-labelledby="colourLabel">
+            <label class="choice"><input type="radio" name="colour" value="#041E42" checked><span><span class="swatch" style="background:#041E42"></span>University blue</span></label>
+            <label class="choice"><input type="radio" name="colour" value="#000000"><span><span class="swatch" style="background:#000"></span>Black</span></label>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label" id="styleLabel">Dot style</span>
+          <div class="choices" role="radiogroup" aria-labelledby="styleLabel">
+            <label class="choice"><input type="radio" name="dots" value="square" checked><span>■ Square</span></label>
+            <label class="choice"><input type="radio" name="dots" value="round"><span>● Rounded</span></label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="toggle"><input type="checkbox" id="frame"> Add a frame</label>
+          <small>A rounded border in the code colour. Helps the code stand out on a busy slide.</small>
+        </div>
+
+        <div class="field">
+          <label for="caption">Caption <span style="font-weight:400;color:var(--phos-dim)">(optional)</span></label>
+          <input type="text" id="caption" maxlength="60" placeholder="Scan for the reading list">
+          <small>Shown under the code so people know what it is before they scan. Up to 60 characters.</small>
+        </div>
+      </div>
+
+      <!-- Preview and download -->
+      <div>
+        <span class="label">Preview</span>
+        <div class="preview" id="preview">
+          <p class="empty" id="empty">Paste a link to see your QR code here.</p>
+          <canvas id="out" width="1200" height="1200" hidden aria-label="QR code preview"></canvas>
+        </div>
+        <div class="check" id="check" role="status"></div>
+        <div class="actions">
+          <button class="btn primary" id="dlBtn" disabled>Download PNG</button>
+          <button class="btn" id="copyBtn" disabled>Copy image</button>
+        </div>
+        <div class="status" id="status" role="status"></div>
+      </div>
+    </div>
+
+    <h2>tips</h2>
+    <ul class="plain">
+      <li><strong>Into PowerPoint:</strong> press <em>Copy image</em>, click on your slide and press <kbd>Ctrl</kbd>+<kbd>V</kbd>. Or download the PNG and use Insert → Pictures.</li>
+      <li><strong>Size on the slide:</strong> for a room, make the code at least a quarter of the slide’s height so the back row can scan it.</li>
+      <li><strong>Long links make busy codes.</strong> If the preview looks dense, use a link shortener first, then make the code from the short link.</li>
+      <li><strong>Test before you present:</strong> the tool checks every code, but a quick scan with your phone from across the room is still the best test.</li>
+      <li><strong>Nothing leaves your computer.</strong> Codes are made in your browser; your links aren’t sent anywhere.</li>
+    </ul>
+
+    <h2>credits</h2>
+    <ul class="plain">
+      <li><a href="https://github.com/kazuhikoarase/qrcode-generator" target="_blank" rel="noopener">qrcode-generator</a> by Kazuhiko Arase (makes the code), MIT Licence. QR Code is a registered trademark of DENSO WAVE INCORPORATED.</li>
+      <li><a href="https://github.com/cozmo/jsQR" target="_blank" rel="noopener">jsQR</a> by Cosmo Wolfe (checks the code scans), Apache Licence 2.0</li>
+      <li>VT323, IBM Plex Mono and IBM Plex Sans fonts via Google Fonts, SIL Open Font Licence</li>
+    </ul>
+    <p class="sign-off">Made by Matt Sanders · coded with Claude · <a href="../">back to all tools</a></p>
+  </main>
+  <div class="chin" aria-hidden="true">
+    <span class="badge">MS-01</span>
+    <span class="right"><span class="vents"><span></span><span></span><span></span><span></span></span><span class="led"></span><span class="power"></span></span>
+  </div>
+</div>
+<div class="stand" aria-hidden="true"><div class="neck"></div><div class="base"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const W = 1200;                 // PNG width in pixels
+const STORE_KEY = "pt-qr-maker";
+const canvas = $("out"), ctx = canvas.getContext("2d");
+let current = null;             // the link the current image encodes
+if (window.qrcode && qrcode.stringToBytesFuncs) qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
+
+/* ---------- Reading the settings ---------- */
+const radio = name => document.querySelector(`input[name="${name}"]:checked`).value;
+function opts() { return { colour: radio("colour"), dots: radio("dots"), frame: $("frame").checked, caption: $("caption").value.trim() }; }
+function save() { try { const o = opts(); localStorage.setItem(STORE_KEY, JSON.stringify({ colour: o.colour, dots: o.dots, frame: o.frame })); } catch (e) {} }
+function load() {
+  try {
+    const o = JSON.parse(localStorage.getItem(STORE_KEY)); if (!o) return;
+    document.querySelectorAll('input[name="colour"]').forEach(r => r.checked = r.value === o.colour);
+    document.querySelectorAll('input[name="dots"]').forEach(r => r.checked = r.value === o.dots);
+    $("frame").checked = !!o.frame;
+    if (!document.querySelector('input[name="colour"]:checked')) document.querySelector('input[name="colour"]').checked = true;
+    if (!document.querySelector('input[name="dots"]:checked')) document.querySelector('input[name="dots"]').checked = true;
+  } catch (e) {}
+}
+
+/* ---------- Tidying and checking the link ---------- */
+function cleanLink(raw) {
+  let s = raw.trim();
+  const msg = { text: "", kind: "" };
+  if (!s) return { link: "", msg };
+  if (/\s/.test(s)) { msg.text = "Links can’t contain spaces. Check it’s been copied correctly."; msg.kind = "warn"; return { link: "", msg }; }
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) {
+    if (/^[^/]+\.[a-z]{2,}(\/|$|:|\?)/i.test(s)) { s = "https://" + s; msg.text = "Added https:// to the start of your link."; msg.kind = "ok"; }
+    else { msg.text = "That doesn’t look like a web link yet, e.g. https://example.com"; msg.kind = "warn"; return { link: "", msg }; }
+  }
+  try { const u = new URL(s); if (!/^https?:$/.test(u.protocol)) { msg.text = "Only web links (http or https) are supported."; msg.kind = "warn"; return { link: "", msg }; } }
+  catch (e) { msg.text = "That link doesn’t look right. Check for typos."; msg.kind = "warn"; return { link: "", msg }; }
+  if (s.length > 300) { msg.text = `That’s a long link (${s.length} characters), so the code will be dense. A shortened link scans more easily.`; msg.kind = "warn"; }
+  return { link: s, msg };
+}
+
+/* ---------- Drawing ---------- */
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function wrapLines(c, text, maxW) {
+  const words = text.split(/\s+/), lines = []; let line = "";
+  for (const w of words) { const t = line ? line + " " + w : w; if (c.measureText(t).width <= maxW || !line) line = t; else { lines.push(line); line = w; } }
+  if (line) lines.push(line);
+  if (lines.length > 2) { lines.length = 2; while (c.measureText(lines[1] + "…").width > maxW && lines[1].length) lines[1] = lines[1].slice(0, -1); lines[1] += "…"; }
+  return lines;
+}
+function isFinder(r, c, n) { return (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7); }
+
+function draw(link, o) {
+  const qr = qrcode(0, o.dots === "round" ? "Q" : "M"); qr.addData(link); qr.make();   // rounded codes get extra error correction
+  const n = qr.getModuleCount();
+  const QUIET = 4, FR = o.frame ? 2.2 : 0;            // quiet zone and frame space, in modules
+  const unit = W / (n + 2 * (QUIET + FR));
+  const codeX = (QUIET + FR) * unit, codeY = codeX, codeSize = n * unit;
+
+  // caption measurements
+  const fontPx = Math.round(unit * 2.1);
+  ctx.font = `700 ${fontPx}px "IBM Plex Sans", Arial, sans-serif`;
+  const lines = o.caption ? wrapLines(ctx, o.caption, codeSize + 2 * unit) : [];
+  const lineH = Math.round(fontPx * 1.25);
+  const captionBlock = lines.length ? unit * 1.2 + lines.length * lineH + unit * 2.2 : 0;
+  const H = Math.round(codeY + codeSize + (lines.length ? captionBlock : QUIET * unit) + FR * unit);
+
+  canvas.width = W; canvas.height = H;
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = o.colour;
+
+  // modules
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    if (!qr.isDark(r, c) || (o.dots === "round" && isFinder(r, c, n))) continue;
+    const x = codeX + c * unit, y = codeY + r * unit;
+    if (o.dots === "round") {
+      // a round dot, joined smoothly to any dark neighbour on the right or below
+      const cx = x + unit / 2, cy = y + unit / 2, rad = unit * 0.5;
+      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
+      if (c + 1 < n && qr.isDark(r, c + 1) && !isFinder(r, c + 1, n)) ctx.fillRect(cx, y, unit, unit);
+      if (r + 1 < n && qr.isDark(r + 1, c) && !isFinder(r + 1, c, n)) ctx.fillRect(x, cy, unit, unit);
+    }
+    else ctx.fillRect(Math.floor(x), Math.floor(y), Math.ceil(unit + (x - Math.floor(x))), Math.ceil(unit + (y - Math.floor(y))));
+  }
+  // rounded finder "eyes" for the rounded style (kept solid so phones still lock on)
+  if (o.dots === "round") {
+    for (const [fr, fc] of [[0, 0], [0, n - 7], [n - 7, 0]]) {
+      const x = codeX + fc * unit, y = codeY + fr * unit;
+      roundRect(ctx, x, y, 7 * unit, 7 * unit, unit * 1.8); ctx.fill();
+      ctx.fillStyle = "#ffffff"; roundRect(ctx, x + unit, y + unit, 5 * unit, 5 * unit, unit * 1.2); ctx.fill();
+      ctx.fillStyle = o.colour; roundRect(ctx, x + 2 * unit, y + 2 * unit, 3 * unit, 3 * unit, unit * 0.9); ctx.fill();
+    }
+  }
+  // caption
+  if (lines.length) {
+    ctx.fillStyle = o.colour; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.font = `700 ${fontPx}px "IBM Plex Sans", Arial, sans-serif`;
+    let y = codeY + codeSize + unit * 1.2;
+    for (const l of lines) { ctx.fillText(l, W / 2, y); y += lineH; }
+  }
+  // frame
+  if (o.frame) {
+    const inset = unit * 0.7, lw = unit * 0.6;
+    ctx.strokeStyle = o.colour; ctx.lineWidth = lw;
+    roundRect(ctx, inset + lw / 2, inset + lw / 2, W - 2 * inset - lw, H - 2 * inset - lw, unit * 2.2); ctx.stroke();
+  }
+  return n;
+}
+
+/* Read the finished image back, like a phone would, to make sure it scans. */
+function verify(link) {
+  if (!window.jsQR) return null;
+  const scale = 600 / canvas.width;                       // a smaller copy is closer to what a camera sees
+  const tmp = document.createElement("canvas");
+  tmp.width = 600; tmp.height = Math.round(canvas.height * scale);
+  const t = tmp.getContext("2d"); t.drawImage(canvas, 0, 0, tmp.width, tmp.height);
+  const img = t.getImageData(0, 0, tmp.width, tmp.height);
+  const res = jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
+  return !!res && res.data === link;
+}
+
+let timer = null;
+function update() {
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    save();
+    const { link, msg } = cleanLink($("url").value);
+    $("urlMsg").textContent = msg.text; $("urlMsg").className = "msg " + msg.kind;
+    const has = !!link;
+    $("empty").hidden = has; canvas.hidden = !has;
+    $("dlBtn").disabled = !has; $("copyBtn").disabled = !has;
+    $("status").textContent = "";
+    if (!has) { $("check").textContent = ""; current = null; return; }
+    if (!window.qrcode) { $("check").textContent = "The QR library couldn’t load. Check your connection and refresh."; $("check").className = "check bad"; return; }
+    try { await document.fonts.load('700 40px "IBM Plex Sans"'); } catch (e) {}
+    try {
+      draw(link, opts()); current = link;
+      const ok = verify(link);
+      $("check").textContent = ok === null ? "" : ok ? "✓ Scans correctly" : "✗ This code didn’t scan in our check. Try square dots or a shorter link.";
+      $("check").className = "check " + (ok === false ? "bad" : "good");
+    } catch (e) {
+      $("check").textContent = "That link is too long to fit in a QR code. Try a shortened link.";
+      $("check").className = "check bad"; canvas.hidden = true; $("dlBtn").disabled = $("copyBtn").disabled = true;
+    }
+  }, 120);
+}
+
+/* ---------- Download and copy ---------- */
+function fileName() {
+  try {
+    const u = new URL(current);
+    const bits = (u.hostname.replace(/^www\./, "") + u.pathname).replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 50);
+    return `qr-${bits || "code"}.png`;
+  } catch (e) { return "qr-code.png"; }
+}
+$("dlBtn").addEventListener("click", () => {
+  canvas.toBlob(blob => {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fileName();
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    $("status").textContent = `Downloaded ${a.download}`;
+  }, "image/png");
+});
+$("copyBtn").addEventListener("click", async () => {
+  try {
+    if (!navigator.clipboard || !window.ClipboardItem) throw new Error("unsupported");
+    const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    $("status").textContent = "Copied. Click on your slide and press Ctrl+V.";
+  } catch (e) {
+    $("status").textContent = "This browser couldn’t copy the image. Use Download PNG instead.";
+  }
+});
+
+/* ---------- Events ---------- */
+document.querySelectorAll("input").forEach(i => i.addEventListener("input", update));
+document.querySelectorAll("input[type=radio], input[type=checkbox]").forEach(i => i.addEventListener("change", update));
+$("url").addEventListener("blur", () => { const { link } = cleanLink($("url").value); if (link && link !== $("url").value.trim()) $("url").value = link; });
+load();
+update();
+</script>
+</body>
+</html>
