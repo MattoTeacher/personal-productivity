@@ -319,6 +319,9 @@ function removeFile(id) {
 
 /* ---------- Rendering the UI ---------- */
 function refresh() {
+  // remember where the reader is, so redrawing never jumps the page
+  const scrollX = window.scrollX, scrollY = window.scrollY;
+  const focused = document.activeElement;
   const any = pages.length > 0 || files.size > 0;
   $("workArea").classList.toggle("hidden", !pages.length);
   $("drop").classList.toggle("compact", any);
@@ -346,10 +349,13 @@ function refresh() {
   pages.forEach((p, i) => {
     let c = cards.get(p.id);
     if (!c) c = makeCard(p);
-    ul.appendChild(c.el);   // re-appending moves it into order
+    // only move a card if it isn't already in the right place
+    if (ul.children[i] !== c.el) ul.insertBefore(c.el, ul.children[i] || null);
     updateCard(p, i, c);
   });
   updateInfo();
+  if (focused && focused !== document.activeElement && document.contains(focused)) focused.focus({ preventScroll: true });
+  if (window.scrollY !== scrollY || window.scrollX !== scrollX) window.scrollTo(scrollX, scrollY);
 }
 
 function makeCard(p) {
@@ -469,7 +475,7 @@ function pageAction(id, a) {
   else if (a === "right" && i < pages.length - 1) { [pages[i + 1], pages[i]] = [pages[i], pages[i + 1]]; }
   else { undoStack.pop(); return; }
   refresh();
-  if (a === "left" || a === "right") { const btn = cards.get(id)?.el.querySelector(`[data-a="${a}"]`); btn && btn.focus(); say(`Moved to position ${pages.findIndex(p => p.id === id) + 1}`); }
+  if (a === "left" || a === "right") { const btn = cards.get(id)?.el.querySelector(`[data-a="${a}"]`); btn && btn.focus({ preventScroll: true }); btn && btn.scrollIntoView({ block: "nearest" }); say(`Moved to position ${pages.findIndex(p => p.id === id) + 1}`); }
 }
 function rotateSelected(deg) { if (!selected.size) return; snapshot(); pages.forEach(p => { if (selected.has(p.id)) p.rot = (p.rot + deg) % 360; }); refresh(); }
 function deleteSelected() {
