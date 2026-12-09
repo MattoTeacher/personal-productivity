@@ -297,11 +297,13 @@ const VIEW_CSS = `
 .view.mini .v-status { font-size: clamp(.7rem, 4.5vw, 1rem); }
 .view.mini .v-digits { font-size: min(20vw, 46vh); margin: .15em 0; }
 .view.mini .v-over { font-size: clamp(.75rem, 5vw, 1.1rem); }
-.v-ctrls { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 6px; padding: 8px; background: rgba(5,8,6,.88); opacity: 0; transition: opacity .2s ease; }
+.v-ctrls { position: absolute; left: 50%; bottom: clamp(14px, 9vh, 34px); transform: translateX(-50%); display: flex; justify-content: center; gap: 8px; padding: 10px 12px; background: rgba(5,8,6,.92); border: 2px solid #3cae66; border-radius: 12px; opacity: 0; transition: opacity .2s ease; white-space: nowrap; }
 .view.mini:hover .v-ctrls, .view.mini:focus-within .v-ctrls, .view.mini.idle .v-ctrls { opacity: 1; }
-.v-ctrls button { font: 700 13px "IBM Plex Sans", system-ui, sans-serif; background: #faf6ec; color: #151515; border: 2px solid #151515; border-radius: 5px; padding: 4px 9px; cursor: pointer; box-shadow: 2px 2px 0 #ff5a36; }
-.v-ctrls button:active { transform: translate(2px,2px); box-shadow: none; }
-.v-ctrls button.go { background: #ff5a36; box-shadow: 2px 2px 0 #faf6ec; min-width: 64px; }
+.v-ctrls button { font: 700 15px "IBM Plex Sans", system-ui, sans-serif; min-height: 38px; min-width: 44px; background: #faf6ec; color: #151515; border: 2px solid #151515; border-radius: 7px; padding: 6px 12px; cursor: pointer; box-shadow: 3px 3px 0 #ff5a36; }
+.v-ctrls button:hover { background: #fff; }
+.v-ctrls button:active { transform: translate(3px,3px); box-shadow: none; }
+.v-ctrls button.go { background: #ff5a36; box-shadow: 3px 3px 0 #faf6ec; min-width: 78px; }
+@media (max-width: 330px) { .v-ctrls { gap: 5px; padding: 8px; } .v-ctrls button { font-size: 13px; padding: 5px 8px; min-width: 38px; } .v-ctrls button.go { min-width: 62px; } }
 .v-ctrls button:focus-visible { outline: 3px solid #ffc229; outline-offset: 2px; }
 
 /* full screen (in-page timer) */
@@ -446,7 +448,8 @@ function render() {
   const finalMs = settings.final * 1000;
   const inFinal = started && !over && finalMs > 0 && remaining <= finalMs && duration > finalMs;
   const p = inFinal ? (1 - remaining / finalMs).toFixed(3) : 0;
-  const overText = over && started ? `+${fmt(-remaining + 999)} over` : "";
+  const overSec = Math.floor(-remaining / 1000);   // whole seconds past zero
+  const overText = over && started && overSec >= 1 ? `+${fmt(overSec * 1000)} over` : "";
   const goLabel = running && !finished ? "Pause" : (finished ? "Again" : (started ? "Resume" : "Start"));
   views.forEach(v => {
     v.num.textContent = text; v.ghost.textContent = ghost; v.over.textContent = overText;
@@ -549,7 +552,7 @@ async function popOut() {
   const d = win.document;
   const link = d.createElement("link"); link.rel = "stylesheet"; link.href = $("fontLink").href; d.head.appendChild(link);
   const st = d.createElement("style");
-  st.textContent = VIEW_CSS + `html,body{margin:0;height:100%;background:#050806;overflow:hidden}`;
+  st.textContent = VIEW_CSS + `*,*::before,*::after{box-sizing:border-box}html,body{margin:0;height:100%;background:#050806;overflow:hidden}`;
   d.head.appendChild(st);
   popWin = win;
   popView = buildView(d, d.body, true);
