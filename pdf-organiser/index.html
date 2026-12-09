@@ -67,11 +67,30 @@
   .btn.ghost:hover { border-color: var(--phos); transform: none; }
 
   /* ---------- Drop zone and files ---------- */
-  .drop { border: 3px dashed var(--phos-dim); border-radius: 12px; padding: 2.5rem 1.5rem; text-align: center; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
-  .drop:hover, .drop.over { background: rgba(93,242,140,.07); border-color: var(--phos); }
-  .drop .big { font-family: "VT323", monospace; font-size: 2.2rem; line-height: 1.1; display: block; }
-  .drop .small { color: var(--phos-dim); }
-  .drop.compact { padding: .6rem 1rem; } .drop.compact .big { font-size: 1.45rem; } .drop.compact .small { display: none; }
+  /* Drop zone: a big cream "label" card so it's the first thing people see */
+  .drop {
+    display: flex; align-items: center; gap: 1.5rem; cursor: pointer;
+    background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 14px;
+    padding: 2rem 2.25rem; box-shadow: 8px 8px 0 var(--tool);
+    outline: 3px dashed var(--tool); outline-offset: 10px;
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+  }
+  .drop:hover { transform: translate(-2px, -2px); box-shadow: 10px 10px 0 var(--tool); }
+  .drop.over { background: var(--tool); transform: scale(1.01); }
+  .drop .drop-icon { flex: none; width: 84px; height: 84px; border-radius: 12px; background: var(--tool); border: 3px solid var(--ink); display: grid; place-items: center; }
+  .drop .drop-icon svg { width: 46px; height: 46px; }
+  .drop .drop-text { flex: 1; min-width: 0; }
+  .drop .big { display: block; font-weight: 700; font-size: clamp(1.35rem, 2.6vw, 1.9rem); line-height: 1.2; }
+  .drop .small { display: block; color: #4a4a4a; margin-top: .3rem; }
+  .drop .choose { flex: none; font: 700 1.05rem "IBM Plex Sans", sans-serif; background: var(--ink); color: var(--paper); border-radius: 8px; padding: .7rem 1.2rem; }
+  .drop.compact { padding: .7rem 1rem; gap: .9rem; box-shadow: 5px 5px 0 var(--tool); outline: 0; }
+  .drop.compact .drop-icon { width: 44px; height: 44px; border-width: 2px; border-radius: 8px; }
+  .drop.compact .drop-icon svg { width: 24px; height: 24px; }
+  .drop.compact .big { font-size: 1.1rem; }
+  .drop.compact .small { display: none; }
+  .drop.compact .choose { font-size: .95rem; padding: .45rem .9rem; }
+  @media (max-width: 640px) { .drop { flex-direction: column; text-align: center; padding: 1.5rem 1rem; } .drop.compact { flex-direction: row; text-align: left; } .drop.compact .choose { display: none; } }
   .files { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0 0; padding: 0; list-style: none; }
   .file { display: flex; align-items: center; gap: .5rem; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; padding: .2rem .3rem .2rem .6rem; font-family: "IBM Plex Sans", sans-serif; font-size: .9rem; box-shadow: 3px 3px 0 var(--fc); }
   .dot { width: 12px; height: 12px; border-radius: 3px; background: var(--fc); border: 1.5px solid var(--ink); flex: none; }
@@ -81,12 +100,23 @@
   .file button:hover { background: #e9e2cf; }
   .status { min-height: 1.5em; color: var(--amber); margin-top: .5rem; }
 
-  /* ---------- Mode tabs ---------- */
-  .tabs { display: flex; gap: .5rem; margin: 1.25rem 0 0; border-bottom: 2px solid #23432f; }
-  .tab { font: 600 1rem "IBM Plex Mono", monospace; color: var(--phos-dim); background: none; border: 2px solid transparent; border-bottom: 0; padding: .5rem 1.1rem; cursor: pointer; border-radius: 8px 8px 0 0; margin-bottom: -2px; }
-  .tab[aria-selected="true"] { color: var(--screen); background: var(--phos); }
-  .tab:hover:not([aria-selected="true"]) { color: var(--phos); border-color: #23432f; }
-
+  /* ---------- Mode switcher: two big step buttons ---------- */
+  .mode-label { margin: 2rem 0 .6rem; font-weight: 600; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
+  @media (max-width: 640px) { .tabs { grid-template-columns: 1fr; } }
+  .tab {
+    display: flex; align-items: center; gap: 1rem; text-align: left; cursor: pointer;
+    background: #111712; color: var(--phos); border: 3px solid #2f5a3e; border-radius: 12px;
+    padding: .9rem 1.1rem; font-family: "IBM Plex Sans", system-ui, sans-serif;
+    transition: transform .1s ease, box-shadow .1s ease, border-color .1s ease;
+  }
+  .tab:hover { border-color: var(--phos); transform: translate(-1px, -1px); }
+  .tab .step { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font: 700 1.4rem "IBM Plex Mono", monospace; border: 3px solid currentColor; }
+  .tab .t-title { display: block; font-weight: 700; font-size: 1.25rem; line-height: 1.2; }
+  .tab .t-sub { display: block; font-size: .92rem; opacity: .85; }
+  .tab .t-now { margin-left: auto; font: 700 .75rem "IBM Plex Mono", monospace; letter-spacing: .08em; padding: .15rem .5rem; border-radius: 4px; background: var(--ink); color: var(--paper); visibility: hidden; }
+  .tab[aria-selected="true"] { background: var(--tool); color: var(--ink); border-color: var(--ink); box-shadow: 6px 6px 0 var(--paper); }
+  .tab[aria-selected="true"] .t-now { visibility: visible; }
   /* ---------- Workspace: list + viewer ---------- */
   .workspace { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 1.25rem; margin-top: 1rem; }
   @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; } }
@@ -195,17 +225,30 @@
     <p class="prompt"><span class="path">C:\TOOLS\PDF&gt;</span> merge, reorder and mark up PDFs. <strong>Your files never leave this computer.</strong></p>
 
     <div class="drop" id="drop" role="button" tabindex="0" aria-label="Choose PDF files, or drop them here">
-      <span class="big">Drop PDFs here, or click to choose</span>
-      <span class="small">Add several files to merge them. You can add more at any time.</span>
+      <span class="drop-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#151515" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg></span>
+      <span class="drop-text">
+        <span class="big">Drop your PDFs here</span>
+        <span class="small">Add one file to edit it, or several to merge them. You can add more at any time.</span>
+      </span>
+      <span class="choose">Choose files</span>
     </div>
     <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple hidden>
     <ul class="files" id="files" aria-label="Files added"></ul>
     <div class="status" id="status" role="status"></div>
 
     <div id="workArea" class="hidden">
-      <div class="tabs" role="tablist" aria-label="Mode">
-        <button class="tab" role="tab" id="tabOrganise" aria-selected="true">1. Organise pages</button>
-        <button class="tab" role="tab" id="tabEdit" aria-selected="false">2. Edit pages</button>
+      <p class="mode-label" id="modeLabel">What would you like to do?</p>
+      <div class="tabs" role="tablist" aria-labelledby="modeLabel">
+        <button class="tab" role="tab" id="tabOrganise" aria-selected="true">
+          <span class="step" aria-hidden="true">1</span>
+          <span><span class="t-title">Organise pages</span><span class="t-sub">Reorder, rotate and delete pages</span></span>
+          <span class="t-now" aria-hidden="true">NOW</span>
+        </button>
+        <button class="tab" role="tab" id="tabEdit" aria-selected="false">
+          <span class="step" aria-hidden="true">2</span>
+          <span><span class="t-title">Edit pages</span><span class="t-sub">Add text, highlights, signatures and images</span></span>
+          <span class="t-now" aria-hidden="true">NOW</span>
+        </button>
       </div>
 
       <div class="workspace">
@@ -456,7 +499,8 @@ function refresh() {
   const any = pages.length > 0;
   $("workArea").classList.toggle("hidden", !any);
   $("drop").classList.toggle("compact", files.size > 0);
-  $("drop").querySelector(".big").textContent = files.size ? "+ Add more PDFs" : "Drop PDFs here, or click to choose";
+  $("drop").querySelector(".big").textContent = files.size ? "Add more PDFs" : "Drop your PDFs here";
+  $("drop").querySelector(".choose").textContent = files.size ? "+ Add" : "Choose files";
 
   const fl = $("files"); fl.innerHTML = "";
   for (const f of files.values()) {
