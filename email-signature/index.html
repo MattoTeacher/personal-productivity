@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Email Signature Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wall: #e4dfd3; --plastic: #d8d0bc; --plastic-dark: #bcb39d; --plastic-shade: #a89f88;
+    --screen: #0a0e0b; --phos: #5df28c; --phos-dim: #3cae66;
+    --paper: #faf6ec; --ink: #151515; --amber: #ffc229;
+    --tool: #18c46f;      /* this tool's colour (T-04) */
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--wall); font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; color: var(--phos); line-height: 1.6; }
+
+  /* ---------- Monitor frame (shared look) ---------- */
+  .monitor { max-width: 1440px; margin: 2.5rem auto 0; background: var(--plastic); border-radius: 40px 40px 34px 34px; padding: 52px 56px 0;
+    box-shadow: inset 6px 6px 0 rgba(255,255,255,.45), inset -8px -10px 0 rgba(0,0,0,.09), 0 14px 0 var(--plastic-shade), 0 22px 30px rgba(0,0,0,.12); }
+  .screen { position: relative; background: var(--screen); border-radius: 26px; border: 18px solid #2b2a25; box-shadow: 0 0 0 4px var(--plastic-dark), inset 0 0 70px rgba(0,0,0,.85); padding: clamp(1.25rem, 3.5vw, 3rem); }
+  .screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 8px; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
+  .chin { display: flex; align-items: center; justify-content: space-between; padding: 22px 12px 30px; color: #6f6857; font-size: .85rem; letter-spacing: .14em; }
+  .chin .badge { font-weight: 600; padding: .2rem .6rem; border: 2px solid var(--plastic-dark); border-radius: 4px; }
+  .chin .right { display: flex; align-items: center; gap: 18px; }
+  .vents { display: flex; gap: 5px; } .vents span { width: 28px; height: 5px; border-radius: 3px; background: var(--plastic-dark); }
+  .power { width: 34px; height: 34px; border-radius: 50%; background: var(--plastic); box-shadow: inset -2px -3px 0 rgba(0,0,0,.12), inset 2px 2px 0 rgba(255,255,255,.5), 0 0 0 2px var(--plastic-dark); }
+  .led { width: 10px; height: 10px; border-radius: 50%; background: #3ddc72; box-shadow: 0 0 6px #3ddc72; }
+  .stand { display: flex; flex-direction: column; align-items: center; margin: 14px 0 2.5rem; }
+  .neck { width: 220px; height: 44px; background: var(--plastic-dark); clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); }
+  .base { width: 440px; height: 22px; background: var(--plastic); border-radius: 12px 12px 5px 5px; box-shadow: 0 3px 0 var(--plastic-shade); }
+  @media (max-width: 900px) { .monitor { margin: 1rem; padding: 28px 28px 0; border-radius: 28px; } .screen { border-width: 12px; } }
+  @media (max-width: 640px) { .monitor { margin: 0; border-radius: 0; padding: 12px 12px 0; box-shadow: none; } .screen { border-width: 6px; border-radius: 12px; } .stand, .vents, .power { display: none; } .chin { padding: 12px 6px 14px; } }
+
+  /* ---------- Screen content ---------- */
+  .back { display: inline-block; color: var(--phos-dim); text-decoration: none; margin-bottom: .75rem; }
+  .back:hover { background: var(--phos); color: var(--screen); }
+  .masthead { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; border-bottom: 4px solid var(--phos); padding-bottom: .5rem; }
+  .masthead h1 { font-family: "VT323", monospace; font-weight: 400; font-size: clamp(3.5rem, 9vw, 6.5rem); line-height: .8; margin: 0; text-shadow: 0 0 10px rgba(93,242,140,.35); }
+  .masthead .byline { text-align: right; font-size: .9rem; color: var(--phos-dim); line-height: 1.4; }
+  .masthead .byline strong { color: var(--phos); font-weight: 600; }
+  .prompt { margin: 1rem 0 1.75rem; } .prompt .path { color: var(--phos-dim); }
+  h2 { font-family: "VT323", monospace; font-weight: 400; font-size: 2rem; line-height: 1; margin: 2.5rem 0 1rem; }
+  h2::before { content: "> "; color: var(--phos-dim); }
+  h3 { font-size: 1.05rem; margin: 0 0 .6rem; }
+  p { margin: 0 0 1rem; max-width: 72ch; }
+  a { color: var(--phos); text-underline-offset: 3px; }
+  a:hover { background: var(--phos); color: var(--screen); text-decoration: none; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  kbd { font-family: inherit; font-weight: 600; font-size: .85em; color: var(--screen); background: var(--phos); border-radius: 3px; padding: .02rem .4rem; }
+  ul.plain { padding-left: 0; list-style: none; margin: 0; max-width: 80ch; }
+  ul.plain li { padding-left: 1.6em; text-indent: -1.6em; margin-bottom: .6rem; }
+  ul.plain li::before { content: "* "; color: var(--phos-dim); padding-right: .6em; }
+  .sign-off { margin-top: 3rem; padding-top: 1rem; border-top: 1px dashed var(--phos-dim); color: var(--phos-dim); font-size: .9rem; }
+  .hidden { display: none !important; }
+
+  /* ---------- Buttons ---------- */
+  .btn { font-family: "IBM Plex Sans", system-ui, sans-serif; font-weight: 700; font-size: .95rem; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; padding: .45rem .9rem; cursor: pointer; box-shadow: 3px 3px 0 var(--c, var(--tool)); display: inline-flex; align-items: center; gap: .4rem; transition: transform .1s ease, box-shadow .1s ease; }
+  .btn:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--c, var(--tool)); }
+  .btn:active { transform: translate(3px,3px); box-shadow: 0 0 0 var(--c, var(--tool)); }
+  .btn.primary { background: var(--tool); --c: var(--paper); font-size: 1.05rem; padding: .65rem 1.2rem; box-shadow: 4px 4px 0 var(--paper); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+
+  /* ---------- Builder layout ---------- */
+  .builder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 2rem; align-items: start; }
+  @media (max-width: 1060px) { .builder { grid-template-columns: 1fr; } }
+  .stick { position: sticky; top: 1rem; }
+  @media (max-width: 1060px) { .stick { position: static; } }
+
+  /* form sections as collapsible panels */
+  details.sec { background: #111712; border: 1px solid #23432f; border-radius: 10px; margin-bottom: .9rem; }
+  details.sec > summary { cursor: pointer; padding: .75rem 1rem; font-weight: 600; list-style: none; display: flex; align-items: center; gap: .6rem; }
+  details.sec > summary::-webkit-details-marker { display: none; }
+  details.sec > summary::before { content: "+"; display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border: 1.5px solid var(--phos-dim); border-radius: 4px; font-size: .9rem; }
+  details.sec[open] > summary::before { content: "−"; }
+  details.sec > summary .sub { margin-left: auto; color: var(--phos-dim); font-weight: 400; font-size: .82rem; }
+  .sec-body { padding: .25rem 1rem 1.1rem; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem 1rem; }
+  @media (max-width: 560px) { .row2 { grid-template-columns: 1fr; } }
+  .f { margin-bottom: .9rem; }
+  .f:last-child { margin-bottom: 0; }
+  label, .lbl { display: block; font-weight: 600; margin-bottom: .3rem; font-size: .92rem; }
+  .f small { display: block; color: var(--phos-dim); margin-top: .25rem; font-size: .8rem; line-height: 1.45; }
+  input[type=text], input[type=email], input[type=tel], input[type=url], select, textarea {
+    width: 100%; font: inherit; font-size: .95rem; color: var(--phos); background: #050806; border: 2px solid var(--phos-dim); border-radius: 4px; padding: .45rem .6rem;
+  }
+  textarea { resize: vertical; min-height: 3.2rem; }
+  select option { background: #050806; color: var(--phos); }
+  ::placeholder { color: #2f7a4b; }
+  .check { display: flex; gap: .55rem; align-items: flex-start; font-weight: 600; font-size: .92rem; margin-bottom: .5rem; cursor: pointer; }
+  .check input { width: 1.15rem; height: 1.15rem; margin-top: .2rem; accent-color: var(--phos); flex: none; }
+  .check span small { display: block; font-weight: 400; color: var(--phos-dim); font-size: .8rem; }
+  .indent { margin: .25rem 0 .8rem 1.7rem; }
+
+  /* quick-fill */
+  .quick { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: 1.25rem; padding: .9rem 1rem; border: 2px dashed var(--tool); border-radius: 10px; }
+  .quick .lbl { margin: 0 .3rem 0 0; }
+
+  /* choice cards for layouts */
+  .layouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .lay { position: relative; }
+  .lay input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .lay span { display: block; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 8px; padding: .55rem .7rem; font: 600 .9rem "IBM Plex Sans", sans-serif; box-shadow: 3px 3px 0 #555; cursor: pointer; height: 100%; }
+  .lay span small { display: block; font-weight: 400; color: #555; font-size: .78rem; }
+  .lay input:checked + span { box-shadow: 3px 3px 0 var(--tool); outline: 3px solid var(--tool); outline-offset: 2px; }
+  .lay input:focus-visible + span { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+  .sw { width: 30px; height: 30px; border-radius: 6px; border: 2px solid #ddd; cursor: pointer; padding: 0; }
+  .sw[aria-pressed="true"] { outline: 3px solid var(--amber); outline-offset: 2px; }
+  input[type=color] { width: 38px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .contrast { font-size: .82rem; margin-top: .35rem; min-height: 1.3em; }
+  .contrast.bad { color: var(--amber); }
+
+  /* image note */
+  .eco { border-left: 4px solid var(--tool); padding: .5rem .8rem; background: rgba(24,196,111,.08); margin-bottom: .9rem; font-size: .88rem; }
+
+  /* preview */
+  .preview-wrap { background: #111712; border: 1px solid #23432f; border-radius: 10px; overflow: hidden; }
+  .mail-head { background: #e9e6dd; color: #444; font: .85rem "IBM Plex Sans", sans-serif; padding: .55rem .9rem; border-bottom: 1px solid #cfc9ba; display: flex; gap: .5rem; align-items: center; }
+  .mail-head .dots { display: flex; gap: 5px; } .mail-head .dots i { width: 10px; height: 10px; border-radius: 50%; background: #c7c1b2; display: block; }
+  .mail { background: #fff; color: #222; padding: 1.25rem 1.4rem 1.6rem; min-height: 240px; overflow-x: auto; }
+  .mail .body-text { font: 15px Arial, sans-serif; color: #333; margin: 0 0 1.4rem; }
+  .example-tag { display: inline-block; font: 700 .72rem "IBM Plex Mono", monospace; letter-spacing: .08em; background: var(--amber); color: var(--ink); padding: .1rem .45rem; border-radius: 3px; margin-bottom: .8rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.1rem; }
+  .status { min-height: 1.5em; margin-top: .7rem; color: var(--amber); }
+  .status.ok { color: var(--phos); }
+  details.code { margin-top: 1rem; }
+  details.code summary { cursor: pointer; color: var(--phos-dim); }
+  details.code textarea { margin-top: .5rem; min-height: 8rem; font-size: .78rem; }
+
+  /* how-to tabs */
+  .howto-tabs { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem; }
+  .htab { font: 700 .95rem "IBM Plex Sans", sans-serif; background: #111712; color: var(--phos); border: 2px solid #2f5a3e; border-radius: 8px; padding: .55rem 1rem; cursor: pointer; }
+  .htab[aria-selected="true"] { background: var(--tool); color: var(--ink); border-color: var(--ink); box-shadow: 4px 4px 0 var(--paper); }
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; max-width: 78ch; }
+  .steps li { counter-increment: s; position: relative; padding: .1rem 0 .9rem 2.6rem; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 1.8rem; height: 1.8rem; display: grid; place-items: center; border-radius: 50%; background: var(--tool); color: var(--ink); font-weight: 700; }
+  .ui { color: var(--screen); background: var(--paper); border-radius: 3px; padding: 0 .35rem; font-family: "IBM Plex Sans", sans-serif; font-weight: 600; white-space: nowrap; }
+  .tip { border: 1px dashed var(--phos-dim); border-radius: 8px; padding: .7rem .9rem; margin-top: .5rem; max-width: 78ch; }
+  .which { background: #111712; border: 1px solid #23432f; border-radius: 10px; padding: .9rem 1rem; margin-bottom: 1.2rem; max-width: 78ch; }
+</style>
+</head>
+<body>
+<div class="monitor">
+  <main class="screen">
+    <a class="back" href="../">C:\TOOLS\SIGNATURE&gt; cd ..  ← all tools</a>
+    <header class="masthead">
+      <h1>Sig.</h1>
+      <div class="byline"><strong>T-04</strong><br>email signature builder</div>
+    </header>
+    <p class="prompt"><span class="path">C:\TOOLS\SIGNATURE&gt;</span> fill in your details, pick a style, copy it into Outlook. Nothing you type leaves this computer.</p>
+
+    <div class="builder">
+      <!-- ================= FORM ================= -->
+      <div>
+        <div class="quick">
+          <span class="lbl">Quick-fill:</span>
+          <button class="btn" data-quick="ems">Edinburgh Medical School</button>
+          <button class="btn" data-quick="usher">Usher Institute</button>
+          <button class="btn" data-quick="clear" style="--c:#ff5a36">Clear all</button>
+        </div>
+
+        <details class="sec" open>
+          <summary>About you <span class="sub">name, title, pronouns</span></summary>
+          <div class="sec-body">
+            <div class="row2">
+              <div class="f"><label for="honorific">Title <span style="font-weight:400">(optional)</span></label>
+                <select id="honorific"><option value="">None</option><option>Dr</option><option>Prof</option><option>Mr</option><option>Ms</option><option>Mrs</option><option>Miss</option><option>Mx</option></select></div>
+              <div class="f"><label for="name">Full name</label><input type="text" id="name" placeholder="Alex Morgan" autocomplete="name"></div>
+              <div class="f"><label for="quals">Qualifications <span style="font-weight:400">(optional)</span></label><input type="text" id="quals" placeholder="PhD, FHEA"></div>
+              <div class="f"><label for="pronouns">Pronouns <span style="font-weight:400">(optional)</span></label><input type="text" id="pronouns" placeholder="she/her" list="pronounList">
+                <datalist id="pronounList"><option>she/her</option><option>he/him</option><option>they/them</option><option>she/they</option><option>he/they</option></datalist></div>
+            </div>
+            <label class="check" style="margin-top:.6rem"><input type="checkbox" id="pronounLink"><span>Link my pronouns to the pronouns.org guide<small>The university sample suggests linking to “What Are Pronouns? Why Do They Matter?”</small></span></label>
+            <div class="f"><label for="job">Job title(s)</label><input type="text" id="job" placeholder="Learning Technology Advisor"></div>
+            <div class="f"><label for="team">Team or neighbourhood <span style="font-weight:400">(optional)</span></label><input type="text" id="team" placeholder="Digital Education Unit"></div>
+          </div>
+        </details>
+
+        <details class="sec" open>
+          <summary>Where you work <span class="sub">school, address</span></summary>
+          <div class="sec-body">
+            <div class="f"><label for="org">Institute / School / University</label><textarea id="org" rows="2" placeholder="Edinburgh Medical School, The University of Edinburgh"></textarea><small>Use a new line to split long names over two lines.</small></div>
+            <div class="f"><label for="address">Address <span style="font-weight:400">(optional)</span></label><textarea id="address" rows="2" placeholder="Building, street, Edinburgh, postcode"></textarea></div>
+          </div>
+        </details>
+
+        <details class="sec" open>
+          <summary>Contact <span class="sub">email, phone, links</span></summary>
+          <div class="sec-body">
+            <div class="row2">
+              <div class="f"><label for="email">Email</label><input type="email" id="email" placeholder="a.morgan@ed.ac.uk" autocomplete="email"></div>
+              <div class="f"><label for="phone">Phone <span style="font-weight:400">(optional)</span></label><input type="tel" id="phone" placeholder="+44 (0)131 650 1000"></div>
+            </div>
+            <label class="check"><input type="checkbox" id="teams"><span>Add a “Chat with me on Teams” link<small>Built from your email address, as the university guidance describes.</small></span></label>
+            <div class="row2" style="margin-top:.4rem">
+              <div class="f"><label for="profile">Contact profile link <span style="font-weight:400">(optional)</span></label><input type="url" id="profile" placeholder="https://www.ed.ac.uk/profile/…"></div>
+              <div class="f"><label for="website">Website <span style="font-weight:400">(optional)</span></label><input type="url" id="website" placeholder="https://www.ed.ac.uk/…"></div>
+              <div class="f"><label for="websiteLabel">Website link text <span style="font-weight:400">(optional)</span></label><input type="text" id="websiteLabel" placeholder="Shown instead of the address"></div>
+              <div class="f"><label for="linkedin">LinkedIn <span style="font-weight:400">(optional)</span></label><input type="url" id="linkedin" placeholder="https://www.linkedin.com/…"></div>
+            </div>
+            <div class="f"><label for="linkedinLabel">LinkedIn link text</label><input type="text" id="linkedinLabel" placeholder="LinkedIn"></div>
+          </div>
+        </details>
+
+        <details class="sec">
+          <summary>Extra lines <span class="sub">working hours, wellbeing, networks</span></summary>
+          <div class="sec-body">
+            <label class="check"><input type="checkbox" id="hoursOn"><span>Working hours statement</span></label>
+            <div class="indent"><textarea id="hoursText" rows="2">My working hours may not be the same as yours. Please do not feel obliged to reply to this email outside your normal working hours.</textarea></div>
+            <label class="check"><input type="checkbox" id="mhfaOn"><span>I’m a Mental Health First Aider</span></label>
+            <div class="indent"><textarea id="mhfaText" rows="2">Mental Health First Aider: you can talk to me. Please do reach out if you would like a confidential chat or help to find support.</textarea></div>
+            <div class="f"><label for="networks">Staff networks, awards or affiliations <span style="font-weight:400">(optional)</span></label><input type="text" id="networks" placeholder="Member of the LGBT+ Staff Network · Senior Fellow of the HEA"></div>
+            <div class="f"><label for="extra">Anything else <span style="font-weight:400">(optional)</span></label><textarea id="extra" rows="2" placeholder="e.g. I work Monday to Wednesday"></textarea></div>
+            <label class="check"><input type="checkbox" id="ecoOn"><span>“No images” sustainability note<small>For example, explaining why there’s no logo.</small></span></label>
+            <div class="indent"><input type="text" id="ecoText" value="Missing our logo? Images have been removed from this signature for sustainability reasons."></div>
+          </div>
+        </details>
+
+        <details class="sec" open>
+          <summary>Style <span class="sub">layout, colour, font</span></summary>
+          <div class="sec-body">
+            <span class="lbl" id="layLbl">Layout</span>
+            <div class="layouts" role="radiogroup" aria-labelledby="layLbl">
+              <label class="lay"><input type="radio" name="layout" value="classic" checked><span>Classic<small>Simple lines, like the university sample</small></span></label>
+              <label class="lay"><input type="radio" name="layout" value="bar"><span>Colour bar<small>A coloured line down the left</small></span></label>
+              <label class="lay"><input type="radio" name="layout" value="columns"><span>Two columns<small>You on the left, contact on the right</small></span></label>
+              <label class="lay"><input type="radio" name="layout" value="compact"><span>Compact<small>Fewest lines, good for replies</small></span></label>
+            </div>
+            <div class="f" style="margin-top:1rem">
+              <span class="lbl" id="colLbl">Accent colour</span>
+              <div class="swatches" role="group" aria-labelledby="colLbl">
+                <button class="sw" data-col="#041E42" style="background:#041E42" aria-label="Navy"></button>
+                <button class="sw" data-col="#00687a" style="background:#00687a" aria-label="Teal"></button>
+                <button class="sw" data-col="#7a1f3d" style="background:#7a1f3d" aria-label="Burgundy"></button>
+                <button class="sw" data-col="#1d6b3a" style="background:#1d6b3a" aria-label="Forest green"></button>
+                <button class="sw" data-col="#5b2a86" style="background:#5b2a86" aria-label="Purple"></button>
+                <button class="sw" data-col="#b5381b" style="background:#b5381b" aria-label="Rust"></button>
+                <button class="sw" data-col="#333f48" style="background:#333f48" aria-label="Charcoal"></button>
+                <input type="color" id="colPick" value="#041E42" aria-label="Choose any colour">
+              </div>
+              <div class="contrast" id="contrast" role="status"></div>
+            </div>
+            <div class="row2">
+              <div class="f"><label for="font">Font</label>
+                <select id="font">
+                  <option value="Arial, Helvetica, sans-serif">Arial (university sample)</option>
+                  <option value="Verdana, Geneva, sans-serif">Verdana</option>
+                  <option value="Tahoma, Verdana, sans-serif">Tahoma</option>
+                  <option value="'Trebuchet MS', Arial, sans-serif">Trebuchet MS</option>
+                  <option value="Georgia, 'Times New Roman', serif">Georgia</option>
+                </select>
+                <small>Fonts that look the same for everyone who reads your email.</small></div>
+              <div class="f"><label for="size">Text size</label>
+                <select id="size"><option value="13">Small</option><option value="14" selected>Medium</option><option value="15">Large</option></select></div>
+            </div>
+            <label class="check"><input type="checkbox" id="colourName" checked><span>Colour my name in the accent colour</span></label>
+            <label class="check"><input type="checkbox" id="separators" checked><span>Use “|” dividers between links</span></label>
+          </div>
+        </details>
+
+        <details class="sec">
+          <summary>Image <span class="sub">optional logo or photo</span></summary>
+          <div class="sec-body">
+            <div class="eco"><strong>Worth thinking twice:</strong> a logo or photo is downloaded every time your email is opened, and is often stored again in every reply, which adds up across thousands of emails. Images can also be blocked, show up as attachments, or confuse screen readers. A well-styled text signature usually does the job. That’s why the university guidance suggests leaving images out.</div>
+            <label class="check"><input type="checkbox" id="imgOn"><span>Add an image anyway</span></label>
+            <div id="imgFields" class="hidden">
+              <div class="f"><label for="imgUrl">Image web address</label><input type="url" id="imgUrl" placeholder="https://…/logo.png">
+                <small>The image must be online already (e.g. on a university web page). Right-click the image there and choose “Copy image address”. Images uploaded from your computer don’t copy reliably into Outlook.</small></div>
+              <div class="row2">
+                <div class="f"><label for="imgWidth">Width</label><select id="imgWidth"><option value="60">Small (60px)</option><option value="90" selected>Medium (90px)</option><option value="140">Wide logo (140px)</option></select></div>
+                <div class="f"><label for="imgAlt">Description for screen readers</label><input type="text" id="imgAlt" placeholder="University of Edinburgh logo"></div>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- ================= PREVIEW ================= -->
+      <div class="stick">
+        <span class="lbl">Preview</span>
+        <div class="preview-wrap">
+          <div class="mail-head"><span class="dots"><i></i><i></i><i></i></span> New message</div>
+          <div class="mail">
+            <p class="body-text">Hi there,<br><br>Thanks for your message. I’ll get back to you shortly.<br><br>Best wishes,</p>
+            <span class="example-tag" id="exampleTag">EXAMPLE: ADD YOUR DETAILS</span>
+            <div id="preview"></div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="copyBtn">Copy signature</button>
+          <button class="btn" id="copyPlain" style="--c:var(--phos)">Copy as plain text</button>
+        </div>
+        <div class="status" id="status" role="status"></div>
+        <details class="code">
+          <summary>Show the HTML code (advanced)</summary>
+          <textarea id="htmlOut" readonly aria-label="Signature HTML code"></textarea>
+        </details>
+      </div>
+    </div>
+
+    <!-- ================= HOW TO ADD IT ================= -->
+    <h2>add_it_to_outlook</h2>
+    <div class="which">
+      <h3>Which Outlook do I have?</h3>
+      Look at the top-left of Outlook. <strong>If you see a <span class="ui">File</span> tab</strong>, you have <em>classic Outlook</em>. <strong>If there’s no File tab and a <span class="ui">⚙ Settings</span> gear at the top right</strong>, you have <em>new Outlook</em>. If you use Outlook in a web browser, follow the web steps.
+    </div>
+    <div class="howto-tabs" role="tablist" aria-label="Outlook version">
+      <button class="htab" role="tab" aria-selected="true" data-how="web">Outlook on the web &amp; new Outlook</button>
+      <button class="htab" role="tab" aria-selected="false" data-how="classic">Classic Outlook (Windows)</button>
+    </div>
+    <div data-panel="web">
+      <ol class="steps">
+        <li>Press <strong>Copy signature</strong> above.</li>
+        <li>In Outlook, select <span class="ui">⚙ Settings</span> at the top right.</li>
+        <li>Choose <span class="ui">Accounts</span> then <span class="ui">Signatures</span>.</li>
+        <li>Select <span class="ui">+ New signature</span> and give it a name, e.g. “Work”.</li>
+        <li>Click inside the big signature box and paste with <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>Cmd</kbd>+<kbd>V</kbd> on a Mac).</li>
+        <li>Under <span class="ui">Choose default signatures</span>, pick your new signature for <em>new messages</em> and, if you like, for <em>replies and forwards</em>.</li>
+        <li>Select <span class="ui">Save</span>. Send yourself a test email to check it.</li>
+      </ol>
+      <div class="tip">New Outlook and Outlook on the web share the same settings, so a signature saved in one usually appears in the other. If it doesn’t, repeat these steps in the other one.</div>
+    </div>
+    <div data-panel="classic" class="hidden">
+      <ol class="steps">
+        <li>Press <strong>Copy signature</strong> above.</li>
+        <li>In Outlook, select <span class="ui">File</span> then <span class="ui">Options</span>.</li>
+        <li>Choose <span class="ui">Mail</span>, then the <span class="ui">Signatures…</span> button.</li>
+        <li>Select <span class="ui">New</span>, type a name such as “Work”, and select <span class="ui">OK</span>.</li>
+        <li>Click inside the <span class="ui">Edit signature</span> box and paste with <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li>
+        <li>On the right, under <span class="ui">Choose default signature</span>, check the <em>E-mail account</em>, then pick your signature for <em>New messages</em> and <em>Replies/forwards</em>.</li>
+        <li>Select <span class="ui">Save</span>, then <span class="ui">OK</span>. Open a <strong>new</strong> email to see it (it isn’t added to emails that were already open).</li>
+      </ol>
+      <div class="tip">If the paste looks slightly different from the preview (classic Outlook sometimes adds a little extra spacing), it will usually still look right to the people you email. Send yourself a test to check.</div>
+    </div>
+
+    <h2>good_to_know</h2>
+    <ul class="plain">
+      <li><strong>Want to change it later?</strong> This page remembers what you typed on this computer. Come back, make changes, copy it again and paste it over your old signature in the same place.</li>
+      <li><strong>Different signatures for replies:</strong> many people use the full signature for new emails and the <em>Compact</em> layout for replies. Make one of each and set them as your defaults.</li>
+      <li><strong>Phone and Outlook app:</strong> mobile signatures are plain text. Use <em>Copy as plain text</em> and paste it into the app’s signature setting.</li>
+      <li><strong>Accessibility:</strong> the accent colour is checked against a white background, and links use clear words rather than long web addresses.</li>
+    </ul>
+
+    <h2>credits</h2>
+    <ul class="plain">
+      <li>Content suggestions follow example signature guidance from the Usher Institute, The University of Edinburgh.</li>
+      <li>Setup steps based on Microsoft’s support guide <a href="https://support.microsoft.com/en-us/office/create-an-email-signature-31fb24f9-e698-4789-b92a-f0e777f774ca" target="_blank" rel="noopener">How to add and change an email signature in Outlook</a>.</li>
+      <li>VT323, IBM Plex Mono and IBM Plex Sans fonts via Google Fonts, SIL Open Font Licence</li>
+    </ul>
+    <p class="sign-off">Made by Matt Sanders · coded with Claude · <a href="../">back to all tools</a></p>
+  </main>
+  <div class="chin" aria-hidden="true">
+    <span class="badge">MS-01</span>
+    <span class="right"><span class="vents"><span></span><span></span><span></span><span></span></span><span class="led"></span><span class="power"></span></span>
+  </div>
+</div>
+<div class="stand" aria-hidden="true"><div class="neck"></div><div class="base"></div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const STORE_KEY = "pt-email-signature";
+const TEXT_FIELDS = ["honorific", "name", "quals", "pronouns", "job", "team", "org", "address", "email", "phone", "profile", "website", "websiteLabel", "linkedin", "linkedinLabel", "hoursText", "mhfaText", "networks", "extra", "ecoText", "font", "size", "imgUrl", "imgWidth", "imgAlt"];
+const CHECKS = ["pronounLink", "teams", "hoursOn", "mhfaOn", "ecoOn", "colourName", "separators", "imgOn"];
+let accent = "#041E42";
+
+/* Example details shown until the person types their own */
+const EXAMPLE = { name: "Alex Morgan", pronouns: "they/them", job: "Learning Technology Advisor", team: "Digital Education Unit",
+  org: "Edinburgh Medical School\nThe University of Edinburgh", email: "a.morgan@ed.ac.uk", website: "https://www.ed.ac.uk", websiteLabel: "ed.ac.uk" };
+
+const QUICK = {
+  ems: { org: "Edinburgh Medical School\nThe University of Edinburgh" },
+  usher: {
+    org: "Usher Institute, School of Population Health Sciences\nThe University of Edinburgh",
+    address: "Usher Building, 5‒7 Little France Road, Edinburgh BioQuarter ‒ Gate 3, Edinburgh EH16 4UX",
+    website: "https://usher.ed.ac.uk/", websiteLabel: "usher.ed.ac.uk",
+    linkedin: "https://www.linkedin.com/company/usher-institute/", linkedinLabel: "Usher Institute on LinkedIn"
+  }
+};
+
+/* ---------- Helpers ---------- */
+const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const val = id => ($(id).value || "").trim();
+function cleanUrl(u) {
+  u = (u || "").trim(); if (!u) return "";
+  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+  try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch (e) { return ""; }
+}
+function prettyUrl(u) { return u.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""); }
+function lum(hex) { const c = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+function contrastWithWhite(hex) { return 1.05 / (lum(hex) + 0.05); }
+
+/* ---------- Collect the details ---------- */
+function data() {
+  const has = !!val("name");
+  const d = {};
+  for (const id of TEXT_FIELDS) d[id] = val(id);
+  for (const id of CHECKS) d[id] = $(id).checked;
+  const example = !has;
+  if (example) Object.assign(d, EXAMPLE, { honorific: "", quals: "" });
+  d.example = example;
+  d.layout = document.querySelector('input[name="layout"]:checked').value;
+  d.accent = accent;
+  return d;
+}
+
+/* ---------- Build the signature HTML ----------
+   Email programs need old-fashioned HTML: tables for layout and styles
+   written on every element. Each piece below is built that way. */
+function buildParts(d) {
+  const fs = +d.size, font = d.font, text = "#333333", muted = "#555555";
+  const base = `font-family:${font};font-size:${fs}px;line-height:1.45;color:${text};`;
+  const link = (href, label) => `<a href="${esc(href)}" style="color:${d.accent};text-decoration:underline;">${esc(label)}</a>`;
+  const sep = d.separators ? ` <span style="color:${d.accent};font-weight:bold;">|</span> ` : "&nbsp;&nbsp;&nbsp;";
+
+  // name line
+  const fullName = [d.honorific, d.name].filter(Boolean).join(" ");
+  let nameHtml = `<span style="font-weight:bold;font-size:${fs + 3}px;color:${d.colourName ? d.accent : text};">${esc(fullName)}</span>`;
+  if (d.quals) nameHtml += `<span style="color:${muted};">, ${esc(d.quals)}</span>`;
+  if (d.pronouns) {
+    const p = d.pronounLink ? `<a href="https://pronouns.org/what-and-why" style="color:${muted};text-decoration:underline;">${esc(d.pronouns)}</a>` : esc(d.pronouns);
+    nameHtml += ` <span style="color:${muted};">(${p})</span>`;
+  }
+
+  const roleLines = [];
+  if (d.job) roleLines.push(`<span style="font-weight:bold;">${esc(d.job)}</span>`);
+  if (d.team) roleLines.push(esc(d.team));
+  const orgLines = d.org ? d.org.split(/\n+/).map(esc) : [];
+  const addr = d.address ? d.address.split(/\n+/).map(l => `<span style="color:${muted};">${esc(l)}</span>`) : [];
+
+  // contact links
+  const contact = [];
+  if (d.email) contact.push(link(`mailto:${d.email}`, d.email));
+  if (d.phone) contact.push(link(`tel:${d.phone.replace(/[^\d+]/g, "")}`, d.phone));
+  if (d.teams && d.email) contact.push(link(`https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(d.email)}`, "Chat with me on Teams"));
+  const prof = cleanUrl(d.profile); if (prof) contact.push(link(prof, "Contact profile"));
+  const web = [];
+  const site = cleanUrl(d.website); if (site) web.push(link(site, d.websiteLabel || prettyUrl(site)));
+  const li = cleanUrl(d.linkedin); if (li) web.push(link(li, d.linkedinLabel || "LinkedIn"));
+
+  // extra lines
+  const extras = [];
+  const small = `font-size:${fs - 1}px;color:${muted};`;
+  if (d.networks) extras.push(`<span style="${small}">${esc(d.networks)}</span>`);
+  if (d.extra) extras.push(...d.extra.split(/\n+/).map(l => `<span style="${small}">${esc(l)}</span>`));
+  if (d.mhfaOn && d.mhfaText) extras.push(`<span style="${small}"><em>${esc(d.mhfaText)}</em></span>`);
+  if (d.hoursOn && d.hoursText) extras.push(`<span style="${small}font-style:italic;">${esc(d.hoursText)}</span>`);
+  if (d.ecoOn && d.ecoText) extras.push(`<span style="${small}">${esc(d.ecoText)}</span>`);
+
+  const img = d.imgOn && cleanUrl(d.imgUrl)
+    ? `<img src="${esc(cleanUrl(d.imgUrl))}" width="${+d.imgWidth}" alt="${esc(d.imgAlt || "")}" style="display:block;width:${+d.imgWidth}px;height:auto;border:0;">` : "";
+
+  return { base, fs, sep, nameHtml, roleLines, orgLines, addr, contact, web, extras, img, small };
+}
+
+function block(lines, base, gapTop = 0) {
+  if (!lines.length) return "";
+  return `<div style="${base}${gapTop ? `margin-top:${gapTop}px;` : ""}">${lines.join("<br>")}</div>`;
+}
+
+function buildHtml(d) {
+  const P = buildParts(d), { base, sep } = P;
+  const contactLine = P.contact.length ? [P.contact.join(sep)] : [];
+  const webLine = P.web.length ? [P.web.join(sep)] : [];
+  const extrasHtml = P.extras.length ? `<div style="${base}margin-top:8px;">${P.extras.join("<br>")}</div>` : "";
+  const tableOpen = `<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;">`;
+  let inner = "";
+
+  if (d.layout === "classic") {
+    inner = block([P.nameHtml, ...P.roleLines, ...P.orgLines, ...P.addr], base) +
+            block([...contactLine, ...webLine], base, 8) + extrasHtml;
+    if (P.img) inner = `${tableOpen}<tr><td style="padding:0 0 8px 0;">${P.img}</td></tr><tr><td>${inner}</td></tr></table>`;
+    return `<div style="${base}">${inner}</div>`;
+  }
+
+  if (d.layout === "bar") {
+    const content = block([P.nameHtml, ...P.roleLines], base) + block([...P.orgLines, ...P.addr], base, 6) +
+                    block([...contactLine, ...webLine], base, 8) + extrasHtml;
+    const imgCell = P.img ? `<td valign="top" style="padding:0 14px 0 0;">${P.img}</td>` : "";
+    return `${tableOpen}<tr>${imgCell}<td valign="top" style="border-left:4px solid ${d.accent};padding:2px 0 2px 12px;${base}">${content}</td></tr></table>`;
+  }
+
+  if (d.layout === "columns") {
+    const left = (P.img ? `<div style="margin-bottom:8px;">${P.img}</div>` : "") + block([P.nameHtml, ...P.roleLines, ...P.orgLines], base);
+    const rightLines = [...P.contact, ...P.web];
+    const right = block(rightLines, base) + (P.addr.length ? block(P.addr, base, 6) : "");
+    return `${tableOpen}<tr>
+<td valign="top" style="padding:0 16px 0 0;${base}">${left}</td>
+<td valign="top" style="border-left:2px solid ${d.accent};padding:0 0 0 16px;${base}">${right}</td>
+</tr>${P.extras.length ? `<tr><td colspan="2" style="padding:10px 0 0 0;${base}">${P.extras.join("<br>")}</td></tr>` : ""}</table>`;
+  }
+
+  // compact: as few lines as possible
+  const who = [P.nameHtml, ...P.roleLines.map(r => r.replace('font-weight:bold;', ''))].join(sep);
+  const where = P.orgLines.join(", ");
+  inner = block([who, where, [...P.contact, ...P.web].join(sep)].filter(Boolean), base);
+  const compactExtras = P.extras.length ? `<div style="${base}margin-top:4px;">${P.extras.join("<br>")}</div>` : "";
+  if (P.img) return `${tableOpen}<tr><td valign="middle" style="padding:0 12px 0 0;">${P.img}</td><td valign="middle">${inner}${compactExtras}</td></tr></table>`;
+  return `<div style="${base}">${inner}${compactExtras}</div>`;
+}
+
+function buildPlain(d) {
+  const lines = [];
+  const fullName = [d.honorific, d.name].filter(Boolean).join(" ");
+  lines.push(fullName + (d.quals ? `, ${d.quals}` : "") + (d.pronouns ? ` (${d.pronouns})` : ""));
+  if (d.job) lines.push(d.job);
+  if (d.team) lines.push(d.team);
+  if (d.org) lines.push(...d.org.split(/\n+/));
+  if (d.address) lines.push(...d.address.split(/\n+/));
+  const c = [];
+  if (d.email) c.push(d.email);
+  if (d.phone) c.push(d.phone);
+  if (c.length) lines.push(c.join(" | "));
+  if (d.teams && d.email) lines.push(`Chat with me on Teams: https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(d.email)}`);
+  for (const u of [d.profile, d.website, d.linkedin]) { const x = cleanUrl(u); if (x) lines.push(x); }
+  if (d.networks) lines.push(d.networks);
+  if (d.extra) lines.push(...d.extra.split(/\n+/));
+  if (d.mhfaOn && d.mhfaText) lines.push(d.mhfaText);
+  if (d.hoursOn && d.hoursText) lines.push(d.hoursText);
+  if (d.ecoOn && d.ecoText) lines.push(d.ecoText);
+  return lines.join("\n");
+}
+
+/* ---------- Update everything ---------- */
+let current = { html: "", plain: "", example: true };
+function update() {
+  const d = data();
+  current = { html: buildHtml(d), plain: buildPlain(d), example: d.example };
+  $("preview").innerHTML = current.html;
+  $("htmlOut").value = current.html;
+  $("exampleTag").classList.toggle("hidden", !d.example);
+  const r = contrastWithWhite(accent);
+  $("contrast").textContent = r >= 4.5 ? `✓ Easy to read (contrast ${r.toFixed(1)}:1)` : `⚠ This colour is hard to read on white (contrast ${r.toFixed(1)}:1). Try a darker shade.`;
+  $("contrast").className = "contrast" + (r >= 4.5 ? "" : " bad");
+  $("imgFields").classList.toggle("hidden", !$("imgOn").checked);
+  save();
+}
+
+/* ---------- Copying ---------- */
+function setStatus(msg, ok) { $("status").textContent = msg; $("status").className = "status" + (ok ? " ok" : ""); }
+async function copyRich() {
+  if (current.example) { setStatus("Add your name first. The preview is still showing example details."); $("name").focus(); return; }
+  if (!val("email")) { setStatus("Add your email address first."); $("email").focus(); return; }
+  const wrapped = `<html><body><!--StartFragment-->${current.html}<!--EndFragment--></body></html>`;
+  try {
+    if (!window.ClipboardItem) throw new Error("no ClipboardItem");
+    await navigator.clipboard.write([new ClipboardItem({
+      "text/html": new Blob([wrapped], { type: "text/html" }),
+      "text/plain": new Blob([current.plain], { type: "text/plain" })
+    })]);
+    setStatus("Copied. Now paste it into Outlook’s signature box (steps below).", true);
+  } catch (e) {
+    // fallback: select the preview and copy it the old way
+    const r = document.createRange(); r.selectNodeContents($("preview"));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    const ok = document.execCommand && document.execCommand("copy"); s.removeAllRanges();
+    setStatus(ok ? "Copied. Now paste it into Outlook’s signature box (steps below)." : "Your browser blocked copying. Select the signature in the preview, press Ctrl+C, then paste it into Outlook.", ok);
+  }
+}
+async function copyPlain() {
+  if (current.example) { setStatus("Add your name first. The preview is still showing example details."); $("name").focus(); return; }
+  try { await navigator.clipboard.writeText(current.plain); setStatus("Plain-text version copied. Good for the Outlook phone app.", true); }
+  catch (e) { setStatus("Your browser blocked copying. Use the HTML code box or select the text manually."); }
+}
+
+/* ---------- Saving on this computer ---------- */
+function save() {
+  try {
+    const s = { accent, layout: document.querySelector('input[name="layout"]:checked').value };
+    TEXT_FIELDS.forEach(id => s[id] = $(id).value); CHECKS.forEach(id => s[id] = $(id).checked);
+    localStorage.setItem(STORE_KEY, JSON.stringify(s));
+  } catch (e) {}
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY)); if (!s) return;
+    TEXT_FIELDS.forEach(id => { if (s[id] !== undefined) $(id).value = s[id]; });
+    CHECKS.forEach(id => { if (s[id] !== undefined) $(id).checked = s[id]; });
+    if (s.accent) accent = s.accent;
+    const r = document.querySelector(`input[name="layout"][value="${s.layout}"]`); if (r) r.checked = true;
+  } catch (e) {}
+}
+function markSwatch() { document.querySelectorAll(".sw").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.col.toLowerCase() === accent.toLowerCase()))); $("colPick").value = accent; }
+
+/* ---------- Events ---------- */
+document.querySelectorAll("input, select, textarea").forEach(el => el.addEventListener("input", update));
+document.querySelectorAll('input[type=checkbox], input[type=radio], select').forEach(el => el.addEventListener("change", update));
+document.querySelectorAll(".sw").forEach(b => b.addEventListener("click", () => { accent = b.dataset.col; markSwatch(); update(); }));
+$("colPick").addEventListener("input", e => { accent = e.target.value; markSwatch(); update(); });
+document.querySelectorAll("[data-quick]").forEach(b => b.addEventListener("click", () => {
+  const q = b.dataset.quick;
+  if (q === "clear") {
+    TEXT_FIELDS.forEach(id => { const el = $(id); if (el.tagName === "SELECT") el.selectedIndex = id === "size" ? 1 : id === "imgWidth" ? 1 : 0; else if (!["hoursText", "mhfaText", "ecoText"].includes(id)) el.value = ""; });
+    CHECKS.forEach(id => $(id).checked = ["colourName", "separators"].includes(id));
+    setStatus("Cleared.", true);
+  } else {
+    for (const [k, v] of Object.entries(QUICK[q])) $(k).value = v;
+    if (q === "ems") ["address", "website", "websiteLabel", "linkedin", "linkedinLabel"].forEach(id => { if (QUICK.usher[id] && $(id).value === QUICK.usher[id]) $(id).value = ""; });
+    setStatus(q === "ems" ? "Filled in the school and university. Add your building address if you like." : "Filled in the Usher Institute details from the university sample.", true);
+  }
+  update();
+}));
+document.querySelectorAll(".htab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll(".htab").forEach(x => x.setAttribute("aria-selected", String(x === t)));
+  document.querySelector('[data-panel="web"]').classList.toggle("hidden", t.dataset.how !== "web");
+  document.querySelector('[data-panel="classic"]').classList.toggle("hidden", t.dataset.how !== "classic");
+}));
+$("copyBtn").addEventListener("click", copyRich);
+$("copyPlain").addEventListener("click", copyPlain);
+
+load(); markSwatch(); update();
+</script>
+</body>
+</html>
